@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-canvas: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-border-hairline: #e4e7ec;
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-ink-subtle: #6b7280;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Scanner video styling */
+#tallerbase-qr-reader video {
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+#tallerbase-qr-reader__scan_region {
+  background: #0f172a;
+}
+#tallerbase-qr-reader__dashboard_section_csr button,
+#tallerbase-qr-reader__dashboard_section_swaplink {
+  font-family: var(--font-sans) !important;
+  font-size: 0.875rem !important;
+}

@@ -1,0 +1,473 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Helpers
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUnit(unit) {
+      return unit in ['kg', 'g', 'L', 'mL', 'pz', 'm', 'caja'];
+    }
+
+    function isValidCategory(category) {
+      return category in [
+        'Materia Prima',
+        'Insumo',
+        'Envase',
+        'Aditivo',
+        'Producto Terminado',
+        'Repuesto'
+      ];
+    }
+
+    function isValidMovementType(mType) {
+      return mType in [
+        'entrada',
+        'salida',
+        'ajuste',
+        'produccion_consumo',
+        'produccion_alta'
+      ];
+    }
+
+    function isValidCurrency(currency) {
+      return currency in ['MXN', 'USD', 'EUR', 'COP', 'ARS', 'CLP', 'PEN'];
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidMaterial(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'sku', 'barcode', 'category', 'unit',
+          'stock', 'minStock', 'unitCost', 'supplier', 'location',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'sku', 'barcode', 'category', 'unit',
+          'stock', 'minStock', 'unitCost', 'supplier', 'location',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.sku.matches('^[A-Za-z0-9_\\-]+$')
+        && data.barcode is string && data.barcode.size() <= 64
+        && data.barcode.matches('^[A-Za-z0-9_\\-]*$')
+        && data.category is string && isValidCategory(data.category)
+        && data.unit is string && isValidUnit(data.unit)
+        && data.stock is number && data.stock >= 0 && data.stock <= 100000000
+        && data.minStock is number && data.minStock >= 0 && data.minStock <= 100000000
+        && data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 100000000
+        && data.supplier is string && data.supplier.size() <= 100
+        && data.location is string && data.location.size() <= 60
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRecipe(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'code', 'category', 'yieldQty', 'yieldUnit',
+          'outputMaterialId', 'estimatedLaborCost', 'instructions',
+          'ingredients', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'code', 'category', 'yieldQty', 'yieldUnit',
+          'outputMaterialId', 'estimatedLaborCost', 'instructions',
+          'ingredients', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.code.matches('^[A-Za-z0-9_\\-]+$')
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.yieldQty is number && data.yieldQty > 0 && data.yieldQty <= 100000000
+        && data.yieldUnit is string && isValidUnit(data.yieldUnit)
+        && data.outputMaterialId is string && data.outputMaterialId.size() <= 128
+        && data.outputMaterialId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.estimatedLaborCost is number
+        && data.estimatedLaborCost >= 0 && data.estimatedLaborCost <= 100000000
+        && data.instructions is string && data.instructions.size() <= 2000
+        && data.ingredients is list
+        && data.ingredients.size() >= 1 && data.ingredients.size() <= 40
+        && data.ingredients[0] is map
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMasterFormula(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'baseOilName', 'baseOilSap', 'baseOilNote',
+          'castorOilName', 'castorOilSap', 'castorOilPct', 'castorOilNote',
+          'baseLiters', 'superfatPct', 'kohPurityPct', 'lyeConcPct', 'finalConcPct',
+          'soapDensity', 'ethanolPct', 'ethanolDensity', 'initialDilutionRatio',
+          'additives', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'baseOilName', 'baseOilSap', 'baseOilNote',
+          'castorOilName', 'castorOilSap', 'castorOilPct', 'castorOilNote',
+          'baseLiters', 'superfatPct', 'kohPurityPct', 'lyeConcPct', 'finalConcPct',
+          'soapDensity', 'ethanolPct', 'ethanolDensity', 'initialDilutionRatio',
+          'additives', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.baseOilName is string && data.baseOilName.size() >= 1 && data.baseOilName.size() <= 100
+        && data.baseOilSap is number && data.baseOilSap > 0 && data.baseOilSap <= 1
+        && data.baseOilNote is string && data.baseOilNote.size() <= 600
+        && data.castorOilName is string && data.castorOilName.size() >= 1 && data.castorOilName.size() <= 100
+        && data.castorOilSap is number && data.castorOilSap > 0 && data.castorOilSap <= 1
+        && data.castorOilPct is number && data.castorOilPct >= 0 && data.castorOilPct <= 99
+        && data.castorOilNote is string && data.castorOilNote.size() <= 600
+        && data.baseLiters is number && data.baseLiters > 0 && data.baseLiters <= 100000
+        && data.superfatPct is number && data.superfatPct >= 0 && data.superfatPct <= 50
+        && data.kohPurityPct is number && data.kohPurityPct > 0 && data.kohPurityPct <= 100
+        && data.lyeConcPct is number && data.lyeConcPct > 0 && data.lyeConcPct <= 80
+        && data.finalConcPct is number && data.finalConcPct > 0 && data.finalConcPct <= 80
+        && data.soapDensity is number && data.soapDensity > 0 && data.soapDensity <= 5
+        && data.ethanolPct is number && data.ethanolPct >= 0 && data.ethanolPct <= 200
+        && data.ethanolDensity is number && data.ethanolDensity > 0 && data.ethanolDensity <= 2
+        && data.initialDilutionRatio is number && data.initialDilutionRatio >= 0 && data.initialDilutionRatio <= 20
+        && data.additives is list && data.additives.size() <= 25
+        && (data.additives.size() == 0 || data.additives[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductionOrderMeta(meta) {
+      return meta is map
+        && meta.keys().hasAll([
+          'orderNumber', 'date', 'product', 'lotCode', 'responsible',
+          'sourceWarehouse', 'destWarehouse', 'startDate', 'endDate',
+          'formulaVersion', 'targetLiters', 'selectedOilId'
+        ])
+        && meta.keys().hasOnly([
+          'orderNumber', 'date', 'product', 'lotCode', 'responsible',
+          'sourceWarehouse', 'destWarehouse', 'startDate', 'endDate',
+          'formulaVersion', 'targetLiters', 'selectedOilId'
+        ])
+        && meta.orderNumber is string && meta.orderNumber.size() <= 40
+        && meta.date is string && meta.date.size() <= 20
+        && meta.product is string && meta.product.size() <= 140
+        && meta.lotCode is string && meta.lotCode.size() <= 60
+        && meta.responsible is string && meta.responsible.size() <= 80
+        && meta.sourceWarehouse is string && meta.sourceWarehouse.size() <= 60
+        && meta.destWarehouse is string && meta.destWarehouse.size() <= 60
+        && meta.startDate is string && meta.startDate.size() <= 20
+        && meta.endDate is string && meta.endDate.size() <= 20
+        && meta.formulaVersion is string && meta.formulaVersion.size() <= 80
+        && meta.targetLiters is number && meta.targetLiters > 0 && meta.targetLiters <= 100000
+        && meta.selectedOilId is string && meta.selectedOilId.size() >= 1 && meta.selectedOilId.size() <= 40;
+    }
+
+    function isValidProductionOrder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'castorCostPerKg', 'oils', 'meta',
+          'insumoCostsPerKg', 'insumoRealG', 'packaging', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'castorCostPerKg', 'oils', 'meta',
+          'insumoCostsPerKg', 'insumoRealG', 'packaging', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.castorCostPerKg is number
+        && data.castorCostPerKg >= 0 && data.castorCostPerKg <= 100000000
+        && data.oils is list && data.oils.size() >= 1 && data.oils.size() <= 12
+        && data.oils[0] is map
+        && isValidProductionOrderMeta(data.meta)
+        && data.insumoCostsPerKg is map && data.insumoCostsPerKg.size() <= 40
+        && data.insumoRealG is map && data.insumoRealG.size() <= 40
+        && data.packaging is list && data.packaging.size() <= 20
+        && (data.packaging.size() == 0 || data.packaging[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMovement(data) {
+      return data.keys().hasAll([
+          'ownerId', 'materialId', 'materialName', 'sku', 'type',
+          'quantity', 'unit', 'previousStock', 'newStock', 'unitCost',
+          'reference', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'materialId', 'materialName', 'sku', 'type',
+          'quantity', 'unit', 'previousStock', 'newStock', 'unitCost',
+          'reference', 'notes', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.materialId is string
+        && data.materialId.size() >= 1 && data.materialId.size() <= 128
+        && data.materialId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.materialName is string
+        && data.materialName.size() >= 1 && data.materialName.size() <= 120
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.type is string && isValidMovementType(data.type)
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 100000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20
+        && data.previousStock is number
+        && data.previousStock >= 0 && data.previousStock <= 100000000
+        && data.newStock is number
+        && data.newStock >= 0 && data.newStock <= 100000000
+        && data.unitCost is number
+        && data.unitCost >= 0 && data.unitCost <= 100000000
+        && data.reference is string && data.reference.size() <= 120
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBatch(data) {
+      return data.keys().hasAll([
+          'ownerId', 'batchCode', 'recipeId', 'recipeName', 'multiplier',
+          'producedQty', 'producedUnit', 'materialsCost', 'laborCost',
+          'totalCost', 'costPerUnit', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'batchCode', 'recipeId', 'recipeName', 'multiplier',
+          'producedQty', 'producedUnit', 'materialsCost', 'laborCost',
+          'totalCost', 'costPerUnit', 'notes', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.batchCode is string
+        && data.batchCode.size() >= 1 && data.batchCode.size() <= 40
+        && data.batchCode.matches('^[A-Za-z0-9_\\-]+$')
+        && data.recipeId is string
+        && data.recipeId.size() >= 1 && data.recipeId.size() <= 128
+        && data.recipeId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.recipeName is string
+        && data.recipeName.size() >= 1 && data.recipeName.size() <= 120
+        && data.multiplier is number && data.multiplier > 0 && data.multiplier <= 100000
+        && data.producedQty is number && data.producedQty > 0 && data.producedQty <= 100000000
+        && data.producedUnit is string
+        && data.producedUnit.size() >= 1 && data.producedUnit.size() <= 20
+        && data.materialsCost is number
+        && data.materialsCost >= 0 && data.materialsCost <= 100000000
+        && data.laborCost is number
+        && data.laborCost >= 0 && data.laborCost <= 100000000
+        && data.totalCost is number
+        && data.totalCost >= 0 && data.totalCost <= 100000000
+        && data.costPerUnit is number
+        && data.costPerUnit >= 0 && data.costPerUnit <= 100000000
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'workshopName', 'currency', 'seeded', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'workshopName', 'currency', 'seeded', 'stockTrackingEnabled', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.workshopName is string
+        && data.workshopName.size() >= 1 && data.workshopName.size() <= 100
+        && data.currency is string && isValidCurrency(data.currency)
+        && data.seeded is bool
+        && (!('stockTrackingEnabled' in data) || data.stockTrackingEnabled is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------
+    match /materials/{materialId} {
+      allow get: if isSignedIn() && isValidId(materialId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'sku', 'barcode', 'category', 'unit', 'stock',
+            'minStock', 'unitCost', 'supplier', 'location', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerified()
+        && isValidId(materialId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /recipes/{recipeId} {
+      allow get: if isSignedIn() && isValidId(recipeId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'code', 'category', 'yieldQty', 'yieldUnit',
+            'outputMaterialId', 'estimatedLaborCost', 'instructions',
+            'ingredients', 'active', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerified()
+        && isValidId(recipeId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /masterFormulas/{formulaId} {
+      allow get: if isSignedIn() && isValidId(formulaId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(formulaId)
+        && isValidMasterFormula(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(formulaId)
+        && isValidMasterFormula(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'baseOilName', 'baseOilSap', 'baseOilNote',
+          'castorOilName', 'castorOilSap', 'castorOilPct', 'castorOilNote',
+          'baseLiters', 'superfatPct', 'kohPurityPct', 'lyeConcPct', 'finalConcPct',
+          'soapDensity', 'ethanolPct', 'ethanolDensity', 'initialDilutionRatio',
+          'additives', 'updatedAt'
+        ]);
+      allow delete: if isVerified()
+        && isValidId(formulaId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /productionOrders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidProductionOrder(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidProductionOrder(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'castorCostPerKg', 'oils', 'meta', 'insumoCostsPerKg',
+          'insumoRealG', 'packaging', 'updatedAt'
+        ]);
+      allow delete: if isVerified()
+        && isValidId(orderId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /movements/{movementId} {
+      allow get: if isSignedIn() && isValidId(movementId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(movementId)
+        && isValidMovement(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/materials/$(incoming().materialId))
+        && getAfter(/databases/$(database)/documents/materials/$(incoming().materialId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /batches/{batchId} {
+      allow get: if isSignedIn() && isValidId(batchId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(batchId)
+        && isValidBatch(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/recipes/$(incoming().recipeId))
+        && getAfter(/databases/$(database)/documents/recipes/$(incoming().recipeId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /settings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidSettings(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'workshopName', 'currency', 'seeded', 'stockTrackingEnabled', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

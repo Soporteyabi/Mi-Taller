@@ -1,0 +1,795 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from './firebase';
+import {
+  clampText,
+  generateBatchCode,
+  generateDocId,
+  LIMITS,
+  roundNum,
+  safeNonNegative,
+  validateMaterialInput,
+  validateRecipeInput,
+} from './validation';
+import type {
+  CurrencyCode,
+  Material,
+  MaterialCategory,
+  MovementType,
+  Recipe,
+  UnitType,
+} from '../types/workshop';
+
+export async function ensureWorkshopSettings(uid: string): Promise<void> {
+  const path = `settings/${uid}`;
+  try {
+    const ref = doc(db, 'settings', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        ownerId: uid,
+        workshopName: 'Mi Taller',
+        currency: 'MXN' as CurrencyCode,
+        seeded: false,
+        stockTrackingEnabled: true,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function updateWorkshopSettings(
+  uid: string,
+  workshopName: string,
+  currency: CurrencyCode,
+  seeded: boolean,
+  stockTrackingEnabled = true
+): Promise<void> {
+  const path = `settings/${uid}`;
+  try {
+    await updateDoc(doc(db, 'settings', uid), {
+      workshopName: clampText(workshopName, LIMITS.workshopNameMax) || 'Mi Taller',
+      currency,
+      seeded,
+      stockTrackingEnabled,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function saveMasterFormula(
+  uid: string,
+  formula: {
+    id: string;
+    title: string;
+    baseOilName: string;
+    baseOilSap: number;
+    baseOilNote: string;
+    castorOilName: string;
+    castorOilSap: number;
+    castorOilPct: number;
+    castorOilNote: string;
+    baseLiters: number;
+    superfatPct: number;
+    kohPurityPct: number;
+    lyeConcPct: number;
+    finalConcPct: number;
+    soapDensity: number;
+    ethanolPct: number;
+    ethanolDensity: number;
+    initialDilutionRatio: number;
+    additives: { id: string; name: string; pct: number; note: string; pending?: boolean }[];
+  }
+): Promise<void> {
+  const path = `masterFormulas/${formula.id}`;
+  try {
+    await setDoc(doc(db, 'masterFormulas', formula.id), {
+      ownerId: uid,
+      title: clampText(formula.title, 140) || 'Fórmula maestra',
+      baseOilName: clampText(formula.baseOilName, 100) || 'Aceite base',
+      baseOilSap: Math.max(0.01, Math.min(1, Number(formula.baseOilSap) || 0.189)),
+      baseOilNote: clampText(formula.baseOilNote, 600),
+      castorOilName: clampText(formula.castorOilName, 100) || 'Aceite de ricino',
+      castorOilSap: Math.max(0.01, Math.min(1, Number(formula.castorOilSap) || 0.18)),
+      castorOilPct: Math.max(0, Math.min(99, Number(formula.castorOilPct) || 0)),
+      castorOilNote: clampText(formula.castorOilNote, 600),
+      baseLiters: Math.max(0.1, Math.min(100000, Number(formula.baseLiters) || 30)),
+      superfatPct: Math.max(0, Math.min(50, Number(formula.superfatPct) || 0)),
+      kohPurityPct: Math.max(1, Math.min(100, Number(formula.kohPurityPct) || 98)),
+      lyeConcPct: Math.max(1, Math.min(80, Number(formula.lyeConcPct) || 30)),
+      finalConcPct: Math.max(1, Math.min(80, Number(formula.finalConcPct) || 20)),
+      soapDensity: Math.max(0.1, Math.min(5, Number(formula.soapDensity) || 1)),
+      ethanolPct: Math.max(0, Math.min(200, Number(formula.ethanolPct) || 0)),
+      ethanolDensity: Math.max(0.1, Math.min(2, Number(formula.ethanolDensity) || 0.8)),
+      initialDilutionRatio: Math.max(0, Math.min(20, Number(formula.initialDilutionRatio) || 0)),
+      additives: formula.additives.slice(0, 25).map((a) => ({
+        id: clampText(a.id, 40) || 'ad',
+        name: clampText(a.name, 100) || 'Aditivo',
+        pct: Math.max(0, Math.min(100, Number(a.pct) || 0)),
+        note: clampText(a.note, 400),
+        pending: Boolean(a.pending),
+      })),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function saveProductionOrderWorkbook(
+  uid: string,
+  orderId: string,
+  workbook: import('./masterFormula').ProductionOrderWorkbook
+): Promise<void> {
+  const path = `productionOrders/${orderId}`;
+  try {
+    await setDoc(doc(db, 'productionOrders', orderId), {
+      ownerId: uid,
+      castorCostPerKg: safeNonNegative(workbook.castorCostPerKg),
+      oils: workbook.oils.slice(0, 12).map((o) => ({
+        id: clampText(o.id, 40),
+        name: clampText(o.name, 100),
+        sap: Math.max(0.01, Math.min(1, Number(o.sap) || 0.189)),
+        costPerKg: safeNonNegative(o.costPerKg),
+        note: clampText(o.note, 600),
+        pendingCost: Boolean(o.pendingCost),
+      })),
+      meta: {
+        orderNumber: clampText(workbook.meta.orderNumber, 40),
+        date: clampText(workbook.meta.date, 20),
+        product: clampText(workbook.meta.product, 140),
+        lotCode: clampText(workbook.meta.lotCode, 60),
+        responsible: clampText(workbook.meta.responsible, 80),
+        sourceWarehouse: clampText(workbook.meta.sourceWarehouse, 60),
+        destWarehouse: clampText(workbook.meta.destWarehouse, 60),
+        startDate: clampText(workbook.meta.startDate, 20),
+        endDate: clampText(workbook.meta.endDate, 20),
+        formulaVersion: clampText(workbook.meta.formulaVersion, 80),
+        targetLiters: Math.max(0.05, Math.min(100000, Number(workbook.meta.targetLiters) || 30)),
+        selectedOilId: clampText(workbook.meta.selectedOilId, 40) || 'palma',
+      },
+      insumoCostsPerKg: Object.fromEntries(
+        Object.entries(workbook.insumoCostsPerKg || {})
+          .slice(0, 40)
+          .map(([k, v]) => [clampText(k, 40), safeNonNegative(Number(v) || 0)])
+      ),
+      insumoRealG: Object.fromEntries(
+        Object.entries(workbook.insumoRealG || {})
+          .slice(0, 40)
+          .map(([k, v]) => [
+            clampText(k, 40),
+            v !== null && v !== undefined && Number.isFinite(Number(v))
+              ? safeNonNegative(Number(v))
+              : null,
+          ])
+      ),
+      packaging: workbook.packaging.slice(0, 20).map((p) => ({
+        id: clampText(p.id, 40),
+        name: clampText(p.name, 80),
+        unit: clampText(p.unit, 20),
+        planned: p.planned !== null && Number.isFinite(p.planned) ? safeNonNegative(p.planned) : null,
+        actual: p.actual !== null && Number.isFinite(p.actual) ? safeNonNegative(p.actual) : null,
+        unitCost: p.unitCost !== null && Number.isFinite(p.unitCost) ? safeNonNegative(p.unitCost) : null,
+        note: clampText(p.note, 200),
+      })),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function createMaterial(
+  uid: string,
+  input: {
+    name: string;
+    sku: string;
+    barcode: string;
+    category: MaterialCategory;
+    unit: UnitType;
+    stock: number;
+    minStock: number;
+    unitCost: number;
+    supplier: string;
+    location: string;
+    notes: string;
+  }
+): Promise<string> {
+  const check = validateMaterialInput(input);
+  if (!check.ok) throw new Error(check.error);
+
+  const id = generateDocId('mat');
+  const matRef = doc(db, 'materials', id);
+  const path = `materials/${id}`;
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(matRef, {
+      ownerId: uid,
+      ...check.data,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (check.data.stock > 0) {
+      const movId = generateDocId('mov');
+      batch.set(doc(db, 'movements', movId), {
+        ownerId: uid,
+        materialId: id,
+        materialName: check.data.name,
+        sku: check.data.sku,
+        type: 'entrada' as MovementType,
+        quantity: check.data.stock,
+        unit: check.data.unit,
+        previousStock: 0,
+        newStock: check.data.stock,
+        unitCost: check.data.unitCost,
+        reference: 'Stock inicial',
+        notes: 'Alta de material en inventario',
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function updateMaterial(
+  id: string,
+  input: {
+    name: string;
+    sku: string;
+    barcode: string;
+    category: MaterialCategory;
+    unit: UnitType;
+    stock: number;
+    minStock: number;
+    unitCost: number;
+    supplier: string;
+    location: string;
+    notes: string;
+  }
+): Promise<void> {
+  const check = validateMaterialInput(input);
+  if (!check.ok) throw new Error(check.error);
+
+  const path = `materials/${id}`;
+  try {
+    await updateDoc(doc(db, 'materials', id), {
+      ...check.data,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMaterial(id: string): Promise<void> {
+  const path = `materials/${id}`;
+  try {
+    await deleteDoc(doc(db, 'materials', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function adjustMaterialStock(
+  uid: string,
+  material: Material,
+  type: 'entrada' | 'salida' | 'ajuste',
+  quantityInput: number,
+  reference: string,
+  notes: string
+): Promise<number> {
+  const qty = roundNum(Number(quantityInput), 3);
+  if (!Number.isFinite(qty) || qty < 0) {
+    throw new Error('La cantidad no puede ser negativa.');
+  }
+  if (type !== 'ajuste' && qty <= 0) {
+    throw new Error('La cantidad debe ser mayor a cero.');
+  }
+
+  let newStock = material.stock;
+  let movedQty = qty;
+  if (type === 'entrada') {
+    newStock = safeNonNegative(material.stock + qty);
+  } else if (type === 'salida') {
+    if (qty > material.stock) {
+      throw new Error(
+        `Stock insuficiente. Disponible: ${material.stock} ${material.unit}.`
+      );
+    }
+    newStock = safeNonNegative(material.stock - qty);
+  } else {
+    newStock = safeNonNegative(qty);
+    movedQty = Math.max(0.001, roundNum(Math.abs(newStock - material.stock), 3));
+  }
+
+  const batch = writeBatch(db);
+  const matRef = doc(db, 'materials', material.id);
+  const movId = generateDocId('mov');
+  const movRef = doc(db, 'movements', movId);
+
+  batch.update(matRef, {
+    stock: newStock,
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(movRef, {
+    ownerId: uid,
+    materialId: material.id,
+    materialName: material.name,
+    sku: material.sku,
+    type,
+    quantity: Math.max(0.001, safeNonNegative(movedQty)),
+    unit: material.unit,
+    previousStock: safeNonNegative(material.stock),
+    newStock,
+    unitCost: safeNonNegative(material.unitCost),
+    reference: clampText(reference || 'Ajuste manual', LIMITS.referenceMax),
+    notes: clampText(notes, LIMITS.notesMax),
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return newStock;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `materials/${material.id}`);
+  }
+}
+
+export async function createRecipe(
+  uid: string,
+  input: {
+    name: string;
+    code: string;
+    category: string;
+    yieldQty: number;
+    yieldUnit: UnitType;
+    outputMaterialId: string;
+    estimatedLaborCost: number;
+    instructions: string;
+    ingredients: { materialId: string; materialName: string; quantity: number; unit: UnitType }[];
+    active: boolean;
+  }
+): Promise<string> {
+  const check = validateRecipeInput(input);
+  if (!check.ok) throw new Error(check.error);
+
+  const id = generateDocId('rec');
+  const path = `recipes/${id}`;
+  try {
+    await setDoc(doc(db, 'recipes', id), {
+      ownerId: uid,
+      ...check.data,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function updateRecipe(
+  id: string,
+  input: {
+    name: string;
+    code: string;
+    category: string;
+    yieldQty: number;
+    yieldUnit: UnitType;
+    outputMaterialId: string;
+    estimatedLaborCost: number;
+    instructions: string;
+    ingredients: { materialId: string; materialName: string; quantity: number; unit: UnitType }[];
+    active: boolean;
+  }
+): Promise<void> {
+  const check = validateRecipeInput(input);
+  if (!check.ok) throw new Error(check.error);
+
+  const path = `recipes/${id}`;
+  try {
+    await updateDoc(doc(db, 'recipes', id), {
+      ...check.data,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function toggleRecipeActive(id: string, active: boolean): Promise<void> {
+  const path = `recipes/${id}`;
+  try {
+    await updateDoc(doc(db, 'recipes', id), {
+      active,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteRecipe(id: string): Promise<void> {
+  const path = `recipes/${id}`;
+  try {
+    await deleteDoc(doc(db, 'recipes', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function executeProductionBatch(
+  uid: string,
+  recipe: Recipe,
+  materials: Material[],
+  multiplierInput: number,
+  notes: string
+): Promise<string> {
+  const multiplier = roundNum(Number(multiplierInput), 3);
+  if (!Number.isFinite(multiplier) || multiplier <= 0) {
+    throw new Error('El multiplicador de lote debe ser mayor a cero.');
+  }
+
+  const materialsMap = new Map(materials.map((m) => [m.id, m]));
+  // Aggregate duplicate ingredients by materialId to avoid double-updating same doc
+  const requiredByMaterial = new Map<string, number>();
+  for (const ing of recipe.ingredients) {
+    const prev = requiredByMaterial.get(ing.materialId) || 0;
+    requiredByMaterial.set(ing.materialId, roundNum(prev + ing.quantity * multiplier, 3));
+  }
+
+  // Validate availability
+  for (const [materialId, needed] of requiredByMaterial.entries()) {
+    const mat = materialsMap.get(materialId);
+    if (!mat) {
+      throw new Error(`Un ingrediente de la fórmula ya no existe en inventario.`);
+    }
+    if (mat.stock < needed) {
+      throw new Error(
+        `Stock insuficiente de "${mat.name}". Requerido: ${needed} ${mat.unit}, disponible: ${mat.stock} ${mat.unit}.`
+      );
+    }
+  }
+
+  const batch = writeBatch(db);
+  const batchCode = generateBatchCode();
+  const batchId = generateDocId('lot');
+  let materialsCost = 0;
+
+  for (const [materialId, needed] of requiredByMaterial.entries()) {
+    const mat = materialsMap.get(materialId)!;
+    const newStock = safeNonNegative(mat.stock - needed);
+    materialsCost += mat.unitCost * needed;
+
+    batch.update(doc(db, 'materials', mat.id), {
+      stock: newStock,
+      updatedAt: serverTimestamp(),
+    });
+
+    const movId = generateDocId('mov');
+    batch.set(doc(db, 'movements', movId), {
+      ownerId: uid,
+      materialId: mat.id,
+      materialName: mat.name,
+      sku: mat.sku,
+      type: 'produccion_consumo' as MovementType,
+      quantity: Math.max(0.001, safeNonNegative(needed)),
+      unit: mat.unit,
+      previousStock: safeNonNegative(mat.stock),
+      newStock,
+      unitCost: safeNonNegative(mat.unitCost),
+      reference: batchCode,
+      notes: clampText(`Consumo para fórmula ${recipe.name}`, LIMITS.notesMax),
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  const producedQty = safeNonNegative(recipe.yieldQty * multiplier);
+  const laborCost = safeNonNegative(recipe.estimatedLaborCost * multiplier);
+  const totalMaterialsCost = safeNonNegative(roundNum(materialsCost, 2));
+  const totalCost = safeNonNegative(roundNum(totalMaterialsCost + laborCost, 2));
+  const costPerUnit = producedQty > 0 ? safeNonNegative(roundNum(totalCost / producedQty, 2)) : totalCost;
+
+  // Optional output finished good increment
+  if (recipe.outputMaterialId) {
+    const outputMat = materialsMap.get(recipe.outputMaterialId);
+    if (outputMat && !requiredByMaterial.has(outputMat.id)) {
+      const outNewStock = safeNonNegative(outputMat.stock + producedQty);
+      batch.update(doc(db, 'materials', outputMat.id), {
+        stock: outNewStock,
+        updatedAt: serverTimestamp(),
+      });
+      const movId = generateDocId('mov');
+      batch.set(doc(db, 'movements', movId), {
+        ownerId: uid,
+        materialId: outputMat.id,
+        materialName: outputMat.name,
+        sku: outputMat.sku,
+        type: 'produccion_alta' as MovementType,
+        quantity: Math.max(0.001, producedQty),
+        unit: outputMat.unit,
+        previousStock: safeNonNegative(outputMat.stock),
+        newStock: outNewStock,
+        unitCost: costPerUnit,
+        reference: batchCode,
+        notes: clampText(`Alta por lote de ${recipe.name}`, LIMITS.notesMax),
+        createdAt: serverTimestamp(),
+      });
+    }
+  }
+
+  batch.set(doc(db, 'batches', batchId), {
+    ownerId: uid,
+    batchCode,
+    recipeId: recipe.id,
+    recipeName: recipe.name,
+    multiplier,
+    producedQty: Math.max(0.001, producedQty),
+    producedUnit: recipe.yieldUnit,
+    materialsCost: totalMaterialsCost,
+    laborCost,
+    totalCost,
+    costPerUnit,
+    notes: clampText(notes, LIMITS.notesMax),
+    createdAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+    return batchCode;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `batches/${batchId}`);
+  }
+}
+
+export async function seedDemoWorkshopData(uid: string): Promise<void> {
+  // Guarded to run once (<= 10 docs total: 7 materials + 2 recipes + 1 settings doc)
+  const settingsRef = doc(db, 'settings', uid);
+  const settingsSnap = await getDoc(settingsRef);
+  if (settingsSnap.exists() && settingsSnap.data().seeded === true) {
+    return;
+  }
+
+  const demoMaterials: {
+    id: string;
+    name: string;
+    sku: string;
+    barcode: string;
+    category: MaterialCategory;
+    unit: UnitType;
+    stock: number;
+    minStock: number;
+    unitCost: number;
+    supplier: string;
+    location: string;
+    notes: string;
+  }[] = [
+    {
+      id: generateDocId('mat'),
+      name: 'Resina Epóxica Base A',
+      sku: 'MP-RES-001',
+      barcode: '7501000100012',
+      category: 'Materia Prima',
+      unit: 'kg',
+      stock: 42.5,
+      minStock: 15,
+      unitCost: 185,
+      supplier: 'Química Industrial Norte',
+      location: 'Rack A1',
+      notes: 'Mantener entre 18°C y 25°C',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Endurecedor Epóxico B',
+      sku: 'MP-END-002',
+      barcode: '7501000100029',
+      category: 'Aditivo',
+      unit: 'kg',
+      stock: 6.2,
+      minStock: 10,
+      unitCost: 240,
+      supplier: 'Química Industrial Norte',
+      location: 'Rack A2',
+      notes: 'Prioridad de compra esta semana',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Pigmento Blanco Titanio',
+      sku: 'AD-PIG-003',
+      barcode: '7501000100036',
+      category: 'Aditivo',
+      unit: 'kg',
+      stock: 18,
+      minStock: 8,
+      unitCost: 160,
+      supplier: 'Colorantes del Valle',
+      location: 'Rack B1',
+      notes: 'Grado industrial de alta dispersión',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Solvente Mineral Purificado',
+      sku: 'IN-SOL-004',
+      barcode: '7501000100043',
+      category: 'Insumo',
+      unit: 'L',
+      stock: 0,
+      minStock: 20,
+      unitCost: 68,
+      supplier: 'Solventes del Bajío',
+      location: 'Jaula C1',
+      notes: 'Producto inflamable, área ventilada',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Envase Metálico 4L',
+      sku: 'EV-LAT-005',
+      barcode: '7501000100050',
+      category: 'Envase',
+      unit: 'pz',
+      stock: 32,
+      minStock: 40,
+      unitCost: 34.5,
+      supplier: 'Envases Metálicos SA',
+      location: 'Tarima D2',
+      notes: 'Incluye tapa de presión',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Recubrimiento Epóxico Blanco',
+      sku: 'PT-REC-101',
+      barcode: '7501000200019',
+      category: 'Producto Terminado',
+      unit: 'L',
+      stock: 28,
+      minStock: 12,
+      unitCost: 310,
+      supplier: 'Producción interna',
+      location: 'Zona Despacho 1',
+      notes: 'Lote listo para entrega a clientes',
+    },
+    {
+      id: generateDocId('mat'),
+      name: 'Sellador Acrílico Transparente',
+      sku: 'PT-SEL-102',
+      barcode: '7501000200026',
+      category: 'Producto Terminado',
+      unit: 'L',
+      stock: 15,
+      minStock: 10,
+      unitCost: 195,
+      supplier: 'Producción interna',
+      location: 'Zona Despacho 2',
+      notes: 'Secado rápido para pisos y muros',
+    },
+  ];
+
+  const batch = writeBatch(db);
+  for (const m of demoMaterials) {
+    batch.set(doc(db, 'materials', m.id), {
+      ownerId: uid,
+      name: m.name,
+      sku: m.sku,
+      barcode: m.barcode,
+      category: m.category,
+      unit: m.unit,
+      stock: m.stock,
+      minStock: m.minStock,
+      unitCost: m.unitCost,
+      supplier: m.supplier,
+      location: m.location,
+      notes: m.notes,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  batch.set(doc(db, 'recipes', generateDocId('rec')), {
+    ownerId: uid,
+    name: 'Recubrimiento Epóxico Blanco',
+    code: 'FRM-EPX-01',
+    category: 'Recubrimientos',
+    yieldQty: 20,
+    yieldUnit: 'L',
+    outputMaterialId: demoMaterials[5].id,
+    estimatedLaborCost: 420,
+    instructions:
+      '1. Mezclar Resina Epóxica Base A con Pigmento Blanco Titanio por 8 minutos a velocidad media.\n2. Incorporar Endurecedor Epóxico B gradualmente.\n3. Filtrar y envasar en latas de 4L debidamente etiquetadas.',
+    ingredients: [
+      {
+        materialId: demoMaterials[0].id,
+        materialName: demoMaterials[0].name,
+        quantity: 12,
+        unit: 'kg',
+      },
+      {
+        materialId: demoMaterials[1].id,
+        materialName: demoMaterials[1].name,
+        quantity: 3,
+        unit: 'kg',
+      },
+      {
+        materialId: demoMaterials[2].id,
+        materialName: demoMaterials[2].name,
+        quantity: 2,
+        unit: 'kg',
+      },
+      {
+        materialId: demoMaterials[4].id,
+        materialName: demoMaterials[4].name,
+        quantity: 5,
+        unit: 'pz',
+      },
+    ],
+    active: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(doc(db, 'recipes', generateDocId('rec')), {
+    ownerId: uid,
+    name: 'Base Protectora Alta Densidad',
+    code: 'FRM-BAS-02',
+    category: 'Selladores',
+    yieldQty: 10,
+    yieldUnit: 'L',
+    outputMaterialId: demoMaterials[6].id,
+    estimatedLaborCost: 260,
+    instructions:
+      '1. Verter Resina Epóxica Base A en reactor limpio.\n2. Agregar Endurecedor lentamente evitando aireación.\n3. Reposar 10 minutos antes de envasar.',
+    ingredients: [
+      {
+        materialId: demoMaterials[0].id,
+        materialName: demoMaterials[0].name,
+        quantity: 6.5,
+        unit: 'kg',
+      },
+      {
+        materialId: demoMaterials[1].id,
+        materialName: demoMaterials[1].name,
+        quantity: 1.5,
+        unit: 'kg',
+      },
+    ],
+    active: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  batch.set(settingsRef, {
+    ownerId: uid,
+    workshopName: settingsSnap.exists()
+      ? settingsSnap.data().workshopName || 'Mi Taller'
+      : 'Mi Taller',
+    currency: (settingsSnap.exists() ? settingsSnap.data().currency : 'MXN') as CurrencyCode,
+    seeded: true,
+    updatedAt: serverTimestamp(),
+  });
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'materials');
+  }
+}
+
+export { collection };

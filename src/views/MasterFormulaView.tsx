@@ -1,0 +1,1528 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  FileDown,
+  FileSpreadsheet,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+} from 'lucide-react';
+import {
+  computeProductionOrder,
+  DEFAULT_POTASSIUM_SOAP_FORMULA,
+  DEFAULT_WORKBOOK,
+  exportFullOrderPdf,
+  exportFullWorkbookExcel,
+  fmtMoney,
+  fmtNum,
+  type AllowedOil,
+  type MasterAdditive,
+  type MasterFormulaData,
+  type PackagingItem,
+  type ProductionOrderMeta,
+  type ProductionOrderWorkbook,
+} from '../lib/masterFormula';
+import {
+  saveMasterFormula,
+  saveProductionOrderWorkbook,
+} from '../lib/workshopService';
+
+interface MasterFormulaViewProps {
+  uid: string;
+  workshopName: string;
+  savedFormula: MasterFormulaData | null;
+  savedWorkbook: ProductionOrderWorkbook | null;
+  onNotify: (message: string) => void;
+}
+
+type WorkbookTab = 'orden' | 'formula' | 'aceites';
+
+const DEFAULT_FORMULA_ID = 'jabon-liquido-potasico';
+const DEFAULT_ORDER_ID = 'orden-activa';
+
+function extractFormula(
+  savedFormula: MasterFormulaData | null
+): Omit<MasterFormulaData, 'id' | 'ownerId'> {
+  if (!savedFormula) return DEFAULT_POTASSIUM_SOAP_FORMULA;
+  return {
+    title: savedFormula.title,
+    baseOilName: savedFormula.baseOilName,
+    baseOilSap: savedFormula.baseOilSap,
+    baseOilNote: savedFormula.baseOilNote,
+    castorOilName: savedFormula.castorOilName,
+    castorOilSap: savedFormula.castorOilSap,
+    castorOilPct: savedFormula.castorOilPct,
+    castorOilNote: savedFormula.castorOilNote,
+    baseLiters: savedFormula.baseLiters,
+    superfatPct: savedFormula.superfatPct,
+    kohPurityPct: savedFormula.kohPurityPct,
+    lyeConcPct: savedFormula.lyeConcPct,
+    finalConcPct: savedFormula.finalConcPct,
+    soapDensity: savedFormula.soapDensity,
+    ethanolPct: savedFormula.ethanolPct,
+    ethanolDensity: savedFormula.ethanolDensity,
+    initialDilutionRatio: savedFormula.initialDilutionRatio,
+    additives: savedFormula.additives,
+  };
+}
+
+function normalizeWorkbook(
+  saved: ProductionOrderWorkbook | null
+): ProductionOrderWorkbook {
+  if (!saved) return DEFAULT_WORKBOOK;
+  return {
+    oils: saved.oils?.length ? saved.oils : DEFAULT_WORKBOOK.oils,
+    castorCostPerKg:
+      typeof saved.castorCostPerKg === 'number'
+        ? saved.castorCostPerKg
+        : DEFAULT_WORKBOOK.castorCostPerKg,
+    meta: { ...DEFAULT_WORKBOOK.meta, ...(saved.meta || {}) },
+    insumoCostsPerKg: {
+      ...DEFAULT_WORKBOOK.insumoCostsPerKg,
+      ...(saved.insumoCostsPerKg || {}),
+    },
+    insumoRealG: { ...(saved.insumoRealG || {}) },
+    packaging: saved.packaging?.length ? saved.packaging : DEFAULT_WORKBOOK.packaging,
+  };
+}
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export function MasterFormulaView({
+  uid,
+  workshopName,
+  savedFormula,
+  savedWorkbook,
+  onNotify,
+}: MasterFormulaViewProps) {
+  const [activeTab, setActiveTab] = useState<WorkbookTab>('orden');
+  const [formula, setFormula] = useState<Omit<MasterFormulaData, 'id' | 'ownerId'>>(
+    () => extractFormula(savedFormula)
+  );
+  const [workbook, setWorkbook] = useState<ProductionOrderWorkbook>(() =>
+    normalizeWorkbook(savedWorkbook)
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (savedFormula) {
+      setFormula(extractFormula(savedFormula));
+    }
+  }, [savedFormula]);
+
+  useEffect(() => {
+    if (savedWorkbook) {
+      setWorkbook(normalizeWorkbook(savedWorkbook));
+    }
+  }, [savedWorkbook]);
+
+  const order = useMemo(
+    () => computeProductionOrder(formula, workbook),
+    [formula, workbook]
+  );
+
+  const { calc, selectedOil } = order;
+
+  const updateMeta = <K extends keyof ProductionOrderMeta>(
+    key: K,
+    value: ProductionOrderMeta[K]
+  ) => {
+    setWorkbook((prev) => ({
+      ...prev,
+      meta: { ...prev.meta, [key]: value },
+    }));
+  };
+
+  const selectBaseOil = (oilId: string) => {
+    const oil = workbook.oils.find((o) => o.id === oilId);
+    if (!oil) return;
+    setWorkbook((prev) => ({
+      ...prev,
+      meta: { ...prev.meta, selectedOilId: oil.id },
+    }));
+    setFormula((prev) => ({
+      ...prev,
+      baseOilName: oil.name,
+      baseOilSap: oil.sap,
+      baseOilNote: oil.note,
+    }));
+  };
+
+  const updateOil = (oilId: string, patch: Partial<AllowedOil>) => {
+    setWorkbook((prev) => ({
+      ...prev,
+      oils: prev.oils.map((o) => (o.id === oilId ? { ...o, ...patch } : o)),
+    }));
+    if (oilId === workbook.meta.selectedOilId) {
+      setFormula((prev) => ({
+        ...prev,
+        ...(patch.name !== undefined ? { baseOilName: patch.name } : {}),
+        ...(patch.sap !== undefined ? { baseOilSap: patch.sap } : {}),
+        ...(patch.note !== undefined ? { baseOilNote: patch.note } : {}),
+      }));
+    }
+  };
+
+  const updateInsumoCost = (key: string, raw: string) => {
+    const n = Number(raw);
+    setWorkbook((prev) => ({
+      ...prev,
+      insumoCostsPerKg: {
+        ...prev.insumoCostsPerKg,
+        [key]: Number.isFinite(n) && n >= 0 ? n : 0,
+      },
+    }));
+  };
+
+  const updateInsumoReal = (key: string, raw: string) => {
+    const parsed = parseOptionalNumber(raw);
+    setWorkbook((prev) => ({
+      ...prev,
+      insumoRealG: {
+        ...prev.insumoRealG,
+        [key]: parsed,
+      },
+    }));
+  };
+
+  const updatePackaging = (id: string, patch: Partial<PackagingItem>) => {
+    setWorkbook((prev) => ({
+      ...prev,
+      packaging: prev.packaging.map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    }));
+  };
+
+  const updateFormulaField = <K extends keyof typeof formula>(
+    key: K,
+    value: (typeof formula)[K]
+  ) => {
+    setFormula((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateAdditive = (id: string, patch: Partial<MasterAdditive>) => {
+    setFormula((prev) => ({
+      ...prev,
+      additives: prev.additives.map((a) => (a.id === id ? { ...a, ...patch } : a)),
+    }));
+  };
+
+  const addAdditive = () => {
+    if (formula.additives.length >= 25) return;
+    setFormula((prev) => ({
+      ...prev,
+      additives: [
+        ...prev.additives,
+        {
+          id: `ad-${Date.now().toString(36)}`,
+          name: 'Nuevo aditivo',
+          pct: 0.1,
+          note: 'Agregar al final y verificar estabilidad.',
+          pending: true,
+        },
+      ],
+    }));
+  };
+
+  const removeAdditive = (id: string) => {
+    setFormula((prev) => ({
+      ...prev,
+      additives: prev.additives.filter((a) => a.id !== id),
+    }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const syncedFormula = {
+        ...formula,
+        baseOilName: selectedOil.name,
+        baseOilSap: selectedOil.sap,
+        baseOilNote: selectedOil.note,
+      };
+      await Promise.all([
+        saveMasterFormula(uid, {
+          id: savedFormula?.id || DEFAULT_FORMULA_ID,
+          ...syncedFormula,
+        }),
+        saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, workbook),
+      ]);
+      onNotify('Orden de producción, fórmula y aceites guardados en la nube.');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'No se pudo guardar la información.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    setFormula(DEFAULT_POTASSIUM_SOAP_FORMULA);
+    setWorkbook(DEFAULT_WORKBOOK);
+    onNotify('Valores restaurados a la plantilla original de 30 L.');
+  };
+
+  const isScaled = Math.abs(workbook.meta.targetLiters - formula.baseLiters) > 0.001;
+
+  return (
+    <div className="space-y-5">
+      {/* Top Workbook Header & Tabs */}
+      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+        <div className="bg-[#0F4C5C] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-xs text-white/75 mb-0.5">
+              Receta y orden informativa · Sin descuento de stock ni entradas/salidas
+            </div>
+            <h2 className="font-display text-lg font-bold tracking-tight truncate">
+              {activeTab === 'orden'
+                ? `Orden de producción – ${workbook.meta.product}`
+                : activeTab === 'aceites'
+                  ? 'Aceites permitidos – UNO solo por lote'
+                  : `Fórmula maestra – ${formula.title}`}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F4C5C] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {saving ? 'Guardando...' : 'Guardar orden'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportFullWorkbookExcel(formula, workbook, order, workshopName);
+                onNotify(
+                  `Excel completo (3 hojas · ${fmtNum(workbook.meta.targetLiters, 1)} L) descargado.`
+                );
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 rounded-md whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Excel (3 hojas)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportFullOrderPdf(workbook, order, workshopName);
+                onNotify(
+                  `Orden ${workbook.meta.orderNumber} (${fmtNum(workbook.meta.targetLiters, 1)} L) exportada a PDF.`
+                );
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              Orden PDF
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="p-2 text-white/80 hover:text-white hover:bg-white/15 rounded-md"
+              title="Restaurar plantilla original (30 L)"
+              aria-label="Restaurar plantilla original"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Underline tab bar + legend */}
+        <div className="px-5 bg-white border-b border-[#E4E7EC] flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Hojas del libro">
+            {(
+              [
+                { id: 'orden', label: 'Orden de producción' },
+                { id: 'formula', label: 'Fórmula maestra' },
+                { id: 'aceites', label: 'Aceites permitidos' },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-[#0F4C5C] text-[#0F4C5C]'
+                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <p className="text-[11px] text-[#4B5563] pb-2 md:pb-0 whitespace-nowrap">
+            <span className="text-[#1D4ED8] font-medium">Azul = editable</span>
+            {' · '}
+            <span className="bg-[#FEF9C3] px-1 py-0.5 rounded text-[#854D0E] font-medium">
+              Amarillo = por llenar
+            </span>
+            {' · '}
+            <span className="text-[#15803D] font-medium">Verde = vinculado</span>
+            {' · '}
+            <span className="font-semibold text-[#111827]">Negro = cálculo</span>
+          </p>
+        </div>
+
+        {/* Shared Scale & KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E4E7EC] bg-[#F9FAFB]">
+          <div className="px-4 py-3">
+            <div className="text-[11px] text-[#6B7280]">Litros a producir</div>
+            <div className="font-mono tabular-nums text-lg font-bold text-[#111827]">
+              {fmtNum(calc.targetLiters, 1)} L
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#4B5563]">
+              Factor escala: {fmtNum(calc.scaleFactor, 3)}
+              {isScaled ? ` (base ${fmtNum(formula.baseLiters, 0)} L)` : ''}
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="text-[11px] text-[#6B7280]">Total insumos</div>
+            <div className="font-mono tabular-nums text-lg font-bold text-[#111827]">
+              {fmtMoney(order.totalInsumosCost)}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#4B5563]">
+              {fmtNum(order.totalPlannedG, 0)} g planificados
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="text-[11px] text-[#6B7280]">Empaque, MO y CIF</div>
+            <div className="font-mono tabular-nums text-lg font-bold text-[#111827]">
+              {fmtMoney(order.totalPackagingCost)}
+            </div>
+            <div className="text-[11px] text-[#4B5563] truncate">
+              Aceite: {selectedOil.name}
+            </div>
+          </div>
+          <div className="px-4 py-3 bg-[#E6F0F2]">
+            <div className="text-[11px] font-medium text-[#0F4C5C]">Costo total / por litro</div>
+            <div className="font-mono tabular-nums text-lg font-bold text-[#0F4C5C]">
+              {fmtMoney(order.grandTotalCost)}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums font-semibold text-[#111827]">
+              {fmtMoney(order.costPerLiter)} / L
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================================
+          TAB 1: ORDEN DE PRODUCCIÓN (Capturas 2, 3, 4)
+         ================================================================ */}
+      {activeTab === 'orden' && (
+        <div className="space-y-5">
+          {/* Metadata Grid Card */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <p className="text-xs text-[#4B5563]">
+                Cambia los <span className="font-semibold text-[#111827]">litros a producir</span> (10, 20, 30 L o cualquier cantidad) y todos los insumos y costos se recalculan al instante.
+              </p>
+              <div className="flex flex-wrap items-center gap-1 shrink-0">
+                {[10, 20, 30, 50, 100].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => updateMeta('targetLiters', preset)}
+                    className={`px-2 py-1 text-xs font-mono tabular-nums rounded border transition-colors ${
+                      Math.abs(workbook.meta.targetLiters - preset) < 0.001
+                        ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
+                        : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F3F4F6]'
+                    }`}
+                  >
+                    {preset} L
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4E7EC] text-xs">
+              {/* Col 1 */}
+              <div className="divide-y divide-[#E4E7EC]">
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    N° de orden
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="text"
+                      value={workbook.meta.orderNumber}
+                      onChange={(e) => updateMeta('orderNumber', e.target.value)}
+                      className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Fecha
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="date"
+                      value={workbook.meta.date}
+                      onChange={(e) => updateMeta('date', e.target.value)}
+                      className="w-full bg-transparent text-xs font-medium text-[#1D4ED8] font-mono focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Producto
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5">
+                    <input
+                      type="text"
+                      value={workbook.meta.product}
+                      onChange={(e) => updateMeta('product', e.target.value)}
+                      className="w-full bg-transparent text-xs font-medium text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Lote
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5">
+                    <input
+                      type="text"
+                      value={workbook.meta.lotCode}
+                      onChange={(e) => updateMeta('lotCode', e.target.value)}
+                      className="w-full bg-transparent text-xs font-mono font-medium text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Responsable
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="text"
+                      value={workbook.meta.responsible}
+                      onChange={(e) => updateMeta('responsible', e.target.value)}
+                      className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Col 2 */}
+              <div className="divide-y divide-[#E4E7EC]">
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Aceite base (uno solo)
+                  </label>
+                  <div className="col-span-7 px-2 py-1">
+                    <select
+                      value={workbook.meta.selectedOilId}
+                      onChange={(e) => selectBaseOil(e.target.value)}
+                      className="w-full bg-white text-xs font-semibold text-[#15803D] border border-[#D1D5DB] rounded px-1.5 py-1 focus:outline-none focus:border-[#0F4C5C]"
+                    >
+                      {workbook.oils.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name} (SAP {fmtNum(o.sap, 3)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Litros a producir
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3] flex items-center justify-end gap-1">
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0.1"
+                      max="100000"
+                      value={workbook.meta.targetLiters}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (Number.isFinite(n) && n > 0) updateMeta('targetLiters', n);
+                      }}
+                      className="w-24 text-right bg-transparent font-mono tabular-nums text-sm font-bold text-[#1D4ED8] border-b border-[#93C5FD] focus:outline-none"
+                    />
+                    <span className="font-mono font-bold text-[#1D4ED8]">L</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Fecha de inicio
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="date"
+                      value={workbook.meta.startDate}
+                      onChange={(e) => updateMeta('startDate', e.target.value)}
+                      className="w-full bg-transparent text-xs font-mono text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Fecha de fin
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="date"
+                      value={workbook.meta.endDate}
+                      onChange={(e) => updateMeta('endDate', e.target.value)}
+                      className="w-full bg-transparent text-xs font-mono text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Versión de fórmula
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="text"
+                      value={workbook.meta.formulaVersion}
+                      onChange={(e) => updateMeta('formulaVersion', e.target.value)}
+                      className="w-full bg-transparent text-xs font-medium text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Col 3 */}
+              <div className="divide-y divide-[#E4E7EC]">
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Bodega origen
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="text"
+                      value={workbook.meta.sourceWarehouse}
+                      onChange={(e) => updateMeta('sourceWarehouse', e.target.value)}
+                      className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Bodega destino
+                  </label>
+                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                    <input
+                      type="text"
+                      value={workbook.meta.destWarehouse}
+                      onChange={(e) => updateMeta('destWarehouse', e.target.value)}
+                      className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-12 items-center">
+                  <div className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+                    Factor de escala
+                  </div>
+                  <div className="col-span-7 px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827]">
+                    {fmtNum(calc.scaleFactor, 3)}
+                  </div>
+                </div>
+                <div className="px-3 py-2.5 text-[11px] italic text-[#4B5563] leading-snug">
+                  Jabón líquido potásico para ropa y pisos (no apto para manos). Un aceite base por lote (hoja Aceites permitidos) más ricino al {fmtNum(formula.castorOilPct, 1)} %; sin coco.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Insumos Table (Captura 3) */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#0F4C5C] text-white">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[230px]">Insumo</th>
+                    <th className="text-center font-semibold px-2 py-2.5 w-14">Unidad</th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">Planificado</th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[92px]">Real</th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[125px]">Costo unit. ($/kg)</th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[115px]">Costo ($)</th>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[210px]">Observaciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC]">
+                  {order.insumos.map((row) => (
+                    <tr key={row.key} className="hover:bg-[#F9FAFB]">
+                      <td
+                        className={`px-4 py-2 font-medium ${
+                          row.linkedFromOils ? 'text-[#15803D]' : 'text-[#111827]'
+                        }`}
+                      >
+                        {row.label}
+                      </td>
+                      <td className="px-2 py-2 text-center text-[#4B5563]">{row.unit}</td>
+                      <td
+                        className={`px-3 py-2 text-right font-mono tabular-nums font-medium ${
+                          row.linkedFromOils ? 'text-[#15803D]' : 'text-[#111827]'
+                        }`}
+                      >
+                        {fmtNum(row.plannedG, 0)}
+                      </td>
+                      <td className="px-2 py-1.5 bg-[#FEF9C3]">
+                        <input
+                          type="number"
+                          step="1"
+                          min="0"
+                          placeholder=""
+                          value={row.actualG !== null ? String(row.actualG) : ''}
+                          onChange={(e) => updateInsumoReal(row.key, e.target.value)}
+                          className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td
+                        className={`px-2 py-1.5 text-right ${
+                          row.editableCost ? 'bg-[#FEF9C3]' : ''
+                        }`}
+                      >
+                        {row.linkedFromOils ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('aceites')}
+                            className="font-mono tabular-nums font-medium text-[#15803D] hover:underline"
+                            title="Editar precio en la hoja Aceites permitidos"
+                          >
+                            {fmtNum(row.costPerKg, 2)}
+                          </button>
+                        ) : (
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={row.costPerKg}
+                            onChange={(e) => updateInsumoCost(row.key, e.target.value)}
+                            className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                          />
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827]">
+                        {fmtNum(row.cost, 2)}
+                      </td>
+                      <td className="px-4 py-2 text-[11px] text-[#4B5563] italic">
+                        {row.obs}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+                    <td className="px-4 py-2.5">Total insumos</td>
+                    <td className="px-2 py-2.5 text-center text-[#4B5563] font-normal">g</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {fmtNum(order.totalPlannedG, 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {order.totalActualG > 0 ? fmtNum(order.totalActualG, 0) : '-'}
+                    </td>
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {fmtMoney(order.totalInsumosCost)}
+                    </td>
+                    <td className="px-4 py-2.5" />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Empaque, mano de obra y CIF (Captura 4) */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#0F4C5C] text-white">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[230px]">
+                      Empaque, mano de obra y CIF
+                    </th>
+                    <th className="text-center font-semibold px-2 py-2.5 w-16">Unidad</th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[96px]">
+                      Planificado
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[92px]">
+                      Real
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[125px]">
+                      Costo unit. ($/u)
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[115px]">
+                      Costo ($)
+                    </th>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[210px]">
+                      Observaciones
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC]">
+                  {order.packagingComputed.map((item) => (
+                    <tr key={item.id} className="hover:bg-[#F9FAFB]">
+                      <td className="px-4 py-2 font-medium text-[#1D4ED8]">{item.name}</td>
+                      <td className="px-2 py-2 text-center text-[#4B5563]">{item.unit}</td>
+                      <td className="px-2 py-1.5 bg-[#FEF9C3]">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={item.planned !== null ? String(item.planned) : ''}
+                          onChange={(e) =>
+                            updatePackaging(item.id, {
+                              planned: parseOptionalNumber(e.target.value),
+                            })
+                          }
+                          className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td className="px-2 py-1.5 bg-[#FEF9C3]">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={item.actual !== null ? String(item.actual) : ''}
+                          onChange={(e) =>
+                            updatePackaging(item.id, {
+                              actual: parseOptionalNumber(e.target.value),
+                            })
+                          }
+                          className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td className="px-2 py-1.5 bg-[#FEF9C3]">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={item.unitCost !== null ? String(item.unitCost) : ''}
+                          onChange={(e) =>
+                            updatePackaging(item.id, {
+                              unitCost: parseOptionalNumber(e.target.value),
+                            })
+                          }
+                          className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827]">
+                        {item.cost > 0 ? fmtMoney(item.cost) : '-'}
+                      </td>
+                      <td className="px-3 py-1.5">
+                        <input
+                          type="text"
+                          value={item.note}
+                          onChange={(e) =>
+                            updatePackaging(item.id, { note: e.target.value })
+                          }
+                          className="w-full text-[11px] italic text-[#4B5563] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+                    <td className="px-4 py-2.5" colSpan={5}>
+                      Total empaque, MO y CIF
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {fmtMoney(order.totalPackagingCost)}
+                    </td>
+                    <td className="px-4 py-2.5" />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Financial Totals Strip */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
+            <div className="p-4">
+              <div className="text-xs text-[#6B7280]">Total insumos</div>
+              <div className="font-mono tabular-nums text-lg font-bold text-[#111827] mt-0.5">
+                {fmtMoney(order.totalInsumosCost)}
+              </div>
+            </div>
+            <div className="p-4">
+              <div className="text-xs text-[#6B7280]">Total empaque, MO y CIF</div>
+              <div className="font-mono tabular-nums text-lg font-bold text-[#111827] mt-0.5">
+                {fmtMoney(order.totalPackagingCost)}
+              </div>
+            </div>
+            <div className="p-4 bg-[#E6F0F2]">
+              <div className="text-xs font-semibold text-[#0F4C5C]">
+                Costo total de la orden
+              </div>
+              <div className="font-mono tabular-nums text-xl font-bold text-[#0F4C5C] mt-0.5">
+                {fmtMoney(order.grandTotalCost)}
+              </div>
+            </div>
+            <div className="p-4 bg-[#0F4C5C] text-white">
+              <div className="text-xs text-white/80">
+                Costo por litro ({fmtNum(calc.targetLiters, 1)} L)
+              </div>
+              <div className="font-mono tabular-nums text-xl font-bold mt-0.5">
+                {fmtMoney(order.costPerLiter)} / L
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
+          TAB 2: FÓRMULA MAESTRA (Capturas iniciales 1–3)
+         ================================================================ */}
+      {activeTab === 'formula' && (
+        <div className="space-y-5">
+          {/* Aceites / grasas */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#0F4C5C] text-white">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[220px]">
+                      Aceite / grasa
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                      Cantidad (g)
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                      Índice SAP KOH
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                      KOH puro (g)
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                      % del aceite
+                    </th>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[260px]">
+                      Notas
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC]">
+                  <tr>
+                    <td className="px-3 py-2 bg-[#FEF9C3]">
+                      <select
+                        value={workbook.meta.selectedOilId}
+                        onChange={(e) => selectBaseOil(e.target.value)}
+                        className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                      >
+                        {workbook.oils.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                      {fmtNum(calc.baseOilG, 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#15803D] font-semibold">
+                      {fmtNum(selectedOil.sap, 3)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#111827]">
+                      {fmtNum(calc.kohBaseG, 1)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#111827]">
+                      {fmtNum(calc.baseOilPct, 0)}%
+                    </td>
+                    <td className="px-4 py-2.5 text-[#4B5563] leading-snug italic">
+                      {selectedOil.note}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="px-4 py-2.5">
+                      <input
+                        type="text"
+                        value={formula.castorOilName}
+                        onChange={(e) =>
+                          updateFormulaField('castorOilName', e.target.value)
+                        }
+                        className="w-full bg-transparent text-xs font-medium text-[#1D4ED8] focus:outline-none focus:underline"
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                      {fmtNum(calc.castorOilG, 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <input
+                        type="number"
+                        step="0.001"
+                        min="0.01"
+                        max="1"
+                        value={formula.castorOilSap}
+                        onChange={(e) =>
+                          updateFormulaField('castorOilSap', Number(e.target.value))
+                        }
+                        className="w-20 text-right font-mono tabular-nums text-[#15803D] font-medium border border-[#D1D5DB] rounded px-1.5 py-0.5 focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#111827]">
+                      {fmtNum(calc.kohCastorG, 1)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right bg-[#FEF9C3]">
+                      <div className="inline-flex items-center gap-0.5">
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max="99"
+                          value={formula.castorOilPct}
+                          onChange={(e) =>
+                            updateFormulaField('castorOilPct', Number(e.target.value))
+                          }
+                          className="w-14 text-right font-mono tabular-nums text-[#1D4ED8] font-semibold bg-transparent border-b border-[#93C5FD] focus:outline-none"
+                        />
+                        <span className="text-[#1D4ED8] font-semibold">%</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-[#4B5563] leading-snug italic">
+                      {formula.castorOilNote}
+                    </td>
+                  </tr>
+
+                  <tr className="bg-[#E6F0F2] font-semibold text-[#111827]">
+                    <td className="px-4 py-2.5">Total aceites</td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {fmtNum(calc.totalOilG, 0)}
+                    </td>
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                      {fmtNum(calc.kohPureFullG, 1)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums">100%</td>
+                    <td className="px-4 py-2.5 font-normal italic text-[#374151]">
+                      La cantidad total se calcula para rendir {fmtNum(calc.targetLiters, 1)} L. El ricino va como % del aceite total.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Parámetros + Cálculo del lote */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+              <div className="bg-[#0F4C5C] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
+                <span>Parámetros</span>
+                <span>Valor</span>
+              </div>
+              <div className="divide-y divide-[#E4E7EC] text-xs">
+                {(
+                  [
+                    {
+                      label: 'Litros del lote base (L)',
+                      val: formula.baseLiters,
+                      step: '0.5',
+                      suffix: 'L',
+                      yellow: true,
+                      onChange: (v: number) => updateFormulaField('baseLiters', v),
+                      note: 'Lote base de la receta. En Orden de producción eliges los litros a fabricar.',
+                    },
+                    {
+                      label: 'Exceso de aceite (superfat)',
+                      val: formula.superfatPct,
+                      step: '0.5',
+                      suffix: '%',
+                      yellow: false,
+                      onChange: (v: number) => updateFormulaField('superfatPct', v),
+                      note: 'Con 0 % puede quedar KOH libre. Probar 1–3 % en ensayos.',
+                    },
+                    {
+                      label: 'Pureza del KOH comercial',
+                      val: formula.kohPurityPct,
+                      step: '0.5',
+                      suffix: '%',
+                      yellow: true,
+                      onChange: (v: number) => updateFormulaField('kohPurityPct', v),
+                      note: 'KOH nuevo al 98 %. Confirmar con certificado de análisis del lote.',
+                    },
+                    {
+                      label: 'Concentración de la lejía',
+                      val: formula.lyeConcPct,
+                      step: '0.5',
+                      suffix: '%',
+                      yellow: false,
+                      onChange: (v: number) => updateFormulaField('lyeConcPct', v),
+                      note: 'Calculada sobre el peso de KOH comercial.',
+                    },
+                    {
+                      label: 'Concentración final de jabón',
+                      val: formula.finalConcPct,
+                      step: '0.5',
+                      suffix: '%',
+                      yellow: false,
+                      onChange: (v: number) => updateFormulaField('finalConcPct', v),
+                      note: 'Decide el agua total. Si gelifica, probar 15 %.',
+                    },
+                    {
+                      label: 'Densidad estimada del jabón (kg/L)',
+                      val: formula.soapDensity,
+                      step: '0.01',
+                      suffix: '',
+                      yellow: false,
+                      onChange: (v: number) => updateFormulaField('soapDensity', v),
+                      note: 'Medir con probeta y balanza; si es mayor, los litros reales serán menores.',
+                    },
+                    {
+                      label: 'Alcohol etanol 96 % (% peso aceite)',
+                      val: formula.ethanolPct,
+                      step: '1',
+                      suffix: '%',
+                      yellow: true,
+                      onChange: (v: number) => updateFormulaField('ethanolPct', v),
+                      note: 'Dosis inicial no validada. Probar 0, 10, 20 y 30 % en ensayos.',
+                    },
+                    {
+                      label: 'Densidad del etanol 96 % (kg/L)',
+                      val: formula.ethanolDensity,
+                      step: '0.01',
+                      suffix: '',
+                      yellow: false,
+                      onChange: (v: number) => updateFormulaField('ethanolDensity', v),
+                      note: 'Valor de referencia ≈ 0,80 kg/L.',
+                    },
+                    {
+                      label: 'Agua inicial de dilución (g/g aceite)',
+                      val: Number(formula.initialDilutionRatio.toFixed(2)),
+                      step: '0.01',
+                      suffix: '',
+                      yellow: true,
+                      onChange: (v: number) => updateFormulaField('initialDilutionRatio', v),
+                      note: 'Receta anterior: 11.000 g agua para 6.000 g aceite (≈ 1,83).',
+                    },
+                  ] as const
+                ).map((row) => (
+                  <div
+                    key={row.label}
+                    className="grid grid-cols-12 items-start gap-2 px-4 py-2.5"
+                  >
+                    <div className="col-span-8">
+                      <div className="font-medium text-[#111827]">{row.label}</div>
+                      <div className="text-[11px] text-[#6B7280] italic mt-0.5 leading-snug">
+                        {row.note}
+                      </div>
+                    </div>
+                    <div
+                      className={`col-span-4 flex items-center justify-end gap-1 rounded px-2 py-1 ${
+                        row.yellow ? 'bg-[#FEF9C3]' : ''
+                      }`}
+                    >
+                      <input
+                        type="number"
+                        step={row.step}
+                        value={row.val}
+                        onChange={(e) => row.onChange(Number(e.target.value))}
+                        className="w-20 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-[#93C5FD] focus:outline-none"
+                      />
+                      {row.suffix && (
+                        <span className="font-mono text-[#1D4ED8] font-medium w-4">
+                          {row.suffix}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden h-fit">
+              <div className="bg-[#0F4C5C] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
+                <span>Cálculo del lote ({fmtNum(calc.targetLiters, 1)} L)</span>
+                <span>Valor</span>
+              </div>
+              <div className="divide-y divide-[#E4E7EC] text-xs">
+                {[
+                  {
+                    label: 'KOH puro para saponificación completa',
+                    val: `${fmtNum(calc.kohPureFullG, 1)} g`,
+                    bold: false,
+                  },
+                  {
+                    label: 'KOH puro con exceso de aceite',
+                    val: `${fmtNum(calc.kohPureWithSuperfatG, 1)} g`,
+                    bold: false,
+                  },
+                  {
+                    label: 'KOH comercial a pesar',
+                    val: `${fmtNum(calc.kohCommercialG, 0)} g`,
+                    bold: true,
+                    highlight: true,
+                  },
+                  {
+                    label: 'Agua destilada para la lejía',
+                    val: `${fmtNum(calc.waterLyeG, 0)} g`,
+                    bold: true,
+                    highlight: true,
+                  },
+                  {
+                    label: 'Alcohol etanol 96 % (g)',
+                    val: `${fmtNum(calc.ethanol96G, 0)} g`,
+                    bold: true,
+                    note: 'Se retira por evaporación antes de diluir; NO cuenta en la masa final. Sin llama, al aire libre, baño maría < 78 °C.',
+                  },
+                  {
+                    label: 'Alcohol etanol 96 % (mL)',
+                    val: `${fmtNum(calc.ethanol96ML, 0)} mL`,
+                    bold: true,
+                  },
+                  {
+                    label: 'Si usas alcohol de 70 % (aproximado)',
+                    val: `${fmtNum(calc.ethanol70ML, 0)} mL`,
+                    bold: false,
+                    note: 'Aproximado: el de 70 % trae más agua y requiere ~1,4 veces el volumen.',
+                  },
+                  {
+                    label: 'Agua inicial de dilución (g)',
+                    val: `${fmtNum(calc.initialDilutionWaterG, 0)} g`,
+                    bold: false,
+                  },
+                  {
+                    label: 'Agua adicional (calculada)',
+                    val: `${fmtNum(calc.additionalWaterG, 0)} g`,
+                    bold: true,
+                    note: 'Añadir por etapas pesando para llegar a la concentración final elegida.',
+                  },
+                  {
+                    label: 'Masa final base del lote',
+                    val: `${fmtNum(calc.finalBaseMassG, 0)} g`,
+                    bold: true,
+                    highlight: true,
+                  },
+                  {
+                    label: 'Producción estimada',
+                    val: `${fmtNum(calc.estimatedLiters, 1)} L`,
+                    bold: false,
+                    note: 'Verificación: coincide con los litros de la orden.',
+                  },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className={`px-4 py-2.5 flex items-start justify-between gap-4 ${
+                      row.highlight ? 'bg-[#E6F0F2]' : ''
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className={
+                          row.bold ? 'font-semibold text-[#111827]' : 'text-[#374151]'
+                        }
+                      >
+                        {row.label}
+                      </div>
+                      {row.note && (
+                        <div className="text-[11px] text-[#6B7280] italic mt-0.5 leading-snug">
+                          {row.note}
+                        </div>
+                      )}
+                    </div>
+                    <div
+                      className={`font-mono tabular-nums whitespace-nowrap ${
+                        row.bold ? 'font-bold text-[#111827]' : 'text-[#374151]'
+                      }`}
+                    >
+                      {row.val}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Aditivos */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="bg-[#0F4C5C] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
+              <span>
+                Aditivos (se agregan al final sobre {fmtNum(calc.finalBaseMassG, 0)} g de masa final base)
+              </span>
+              <button
+                type="button"
+                onClick={addAdditive}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-white/15 hover:bg-white/25 rounded whitespace-nowrap"
+              >
+                <Plus className="w-3 h-3" />
+                Agregar aditivo
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#E4E7EC]">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2 min-w-[230px]">
+                      Aditivo
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2 whitespace-nowrap">
+                      % sobre masa
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2 whitespace-nowrap">
+                      g ({fmtNum(calc.targetLiters, 1)} L)
+                    </th>
+                    <th className="text-left font-semibold px-4 py-2 min-w-[260px]">
+                      Notas
+                    </th>
+                    <th className="w-10" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC]">
+                  {calc.additivesComputed.map((ad) => (
+                    <tr key={ad.id}>
+                      <td className="px-4 py-2.5">
+                        <input
+                          type="text"
+                          value={ad.name}
+                          onChange={(e) =>
+                            updateAdditive(ad.id, { name: e.target.value })
+                          }
+                          className="w-full text-xs font-medium text-[#111827] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 text-right ${
+                          ad.pending ? 'bg-[#FEF9C3]' : ''
+                        }`}
+                      >
+                        <div className="inline-flex items-center gap-0.5">
+                          <input
+                            type="number"
+                            step="0.001"
+                            min="0"
+                            max="100"
+                            value={ad.pct}
+                            onChange={(e) =>
+                              updateAdditive(ad.id, { pct: Number(e.target.value) })
+                            }
+                            className="w-16 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-[#93C5FD] focus:outline-none"
+                          />
+                          <span className="font-mono text-[#1D4ED8] font-semibold">
+                            %
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                        {fmtNum(ad.grams, 1)} g
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <input
+                          type="text"
+                          value={ad.note}
+                          onChange={(e) =>
+                            updateAdditive(ad.id, { note: e.target.value })
+                          }
+                          className="w-full text-[11px] italic text-[#4B5563] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                        />
+                      </td>
+                      <td className="px-2 py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => removeAdditive(ad.id)}
+                          className="p-1 text-[#9CA3AF] hover:text-[#B91C1C] rounded"
+                          aria-label={`Quitar ${ad.name}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
+          TAB 3: ACEITES PERMITIDOS (Captura 1)
+         ================================================================ */}
+      {activeTab === 'aceites' && (
+        <div className="space-y-5">
+          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#E4E7EC] text-xs italic text-[#4B5563]">
+              Coco NO está en esta lista a propósito. El ricino está en la última fila y se agrega aparte, como % del aceite total.
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#0F4C5C] text-white">
+                  <tr>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[210px]">
+                      Aceite permitido
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                      Índice SAP KOH
+                    </th>
+                    <th className="text-right font-semibold px-3 py-2.5 whitespace-nowrap min-w-[130px]">
+                      Costo ($/kg)
+                    </th>
+                    <th className="text-left font-semibold px-4 py-2.5 min-w-[300px]">
+                      Notas
+                    </th>
+                    <th className="text-center font-semibold px-3 py-2.5 whitespace-nowrap">
+                      En orden
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E7EC]">
+                  {workbook.oils.map((oil) => {
+                    const isSelected = oil.id === workbook.meta.selectedOilId;
+                    const costEmpty = !oil.costPerKg || oil.costPerKg <= 0;
+                    return (
+                      <tr
+                        key={oil.id}
+                        className={isSelected ? 'bg-[#E6F0F2]/60' : 'hover:bg-[#F9FAFB]'}
+                      >
+                        <td className="px-4 py-2.5">
+                          <input
+                            type="text"
+                            value={oil.name}
+                            onChange={(e) =>
+                              updateOil(oil.id, { name: e.target.value })
+                            }
+                            className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none focus:underline"
+                          />
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <input
+                            type="number"
+                            step="0.001"
+                            min="0.01"
+                            max="1"
+                            value={oil.sap}
+                            onChange={(e) =>
+                              updateOil(oil.id, { sap: Number(e.target.value) })
+                            }
+                            className="w-20 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                          />
+                        </td>
+                        <td
+                          className={`px-3 py-2.5 text-right ${
+                            costEmpty ? 'bg-[#FEF9C3]' : ''
+                          }`}
+                        >
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={oil.costPerKg || ''}
+                            placeholder="Por llenar"
+                            onChange={(e) =>
+                              updateOil(oil.id, {
+                                costPerKg: Math.max(0, Number(e.target.value) || 0),
+                                pendingCost: false,
+                              })
+                            }
+                            className="w-28 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-[11px] italic text-[#4B5563] leading-snug">
+                          {oil.note}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              selectBaseOil(oil.id);
+                              onNotify(
+                                `Aceite base cambiado a "${oil.name}" (SAP ${fmtNum(oil.sap, 3)}).`
+                              );
+                            }}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${
+                              isSelected
+                                ? 'bg-[#0F4C5C] text-white'
+                                : 'bg-white text-[#0F4C5C] border border-[#0F4C5C]/30 hover:bg-[#E6F0F2]'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-3 h-3" />}
+                            {isSelected ? 'Activo' : 'Usar en orden'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {/* Ricino row (separate % additive oil) */}
+                  <tr className="bg-[#F9FAFB]">
+                    <td className="px-4 py-2.5">
+                      <div className="text-xs font-semibold text-[#1D4ED8]">
+                        {formula.castorOilName}
+                      </div>
+                      <div className="text-[11px] text-[#6B7280]">
+                        Aparte: {fmtNum(formula.castorOilPct, 1)} % del aceite total
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <input
+                        type="number"
+                        step="0.001"
+                        min="0.01"
+                        max="1"
+                        value={formula.castorOilSap}
+                        onChange={(e) =>
+                          updateFormulaField('castorOilSap', Number(e.target.value))
+                        }
+                        className="w-20 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 text-right bg-[#FEF9C3]">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={workbook.castorCostPerKg}
+                        onChange={(e) =>
+                          setWorkbook((prev) => ({
+                            ...prev,
+                            castorCostPerKg: Math.max(0, Number(e.target.value) || 0),
+                          }))
+                        }
+                        className="w-28 text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                      />
+                    </td>
+                    <td className="px-4 py-2.5 text-[11px] italic text-[#4B5563] leading-snug">
+                      {formula.castorOilNote}
+                    </td>
+                    <td className="px-3 py-2.5 text-center text-[11px] text-[#6B7280]">
+                      Complemento ({fmtNum(formula.castorOilPct, 0)}%)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Restriction Notice */}
+            <div className="px-4 py-2.5 bg-[#FEF2F2] border-t border-[#FECACA] text-xs font-semibold text-[#991B1B]">
+              RESTRICCIÓN: un solo aceite BASE por lote, sin coco. El ricino se agrega aparte como % en la hoja Fórmula maestra.
+            </div>
+          </div>
+
+          {/* General Trends */}
+          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+            <h3 className="text-xs font-bold text-[#111827] mb-2">
+              Tendencias generales a validar en ensayos (no son mediciones de tu fórmula)
+            </h3>
+            <ul className="space-y-1.5 text-xs text-[#374151] italic list-disc pl-5">
+              <li>
+                Sin coco, el jabón tiene menos espuma y menos poder limpiador que tu receta anterior.
+              </li>
+              <li>
+                Aceites más saturados (palma) tienden a enturbiar o espesar el jabón potásico en frío; los más insaturados (girasol, soya) se mantienen más fluidos pero se oxidan antes.
+              </li>
+              <li>
+                Aceite usado: la variabilidad entre lotes es mayor; no confíes en un SAP fijo sin medirlo.
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

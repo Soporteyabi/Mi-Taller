@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "Material": {
+      "title": "Material",
+      "description": "Materia prima, insumo, envase, aditivo, repuesto o producto terminado del taller.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "barcode": { "type": "string", "minLength": 0, "maxLength": 64, "pattern": "^[A-Za-z0-9_\\-]*$" },
+        "category": { "type": "string", "enum": ["Materia Prima", "Insumo", "Envase", "Aditivo", "Producto Terminado", "Repuesto"] },
+        "unit": { "type": "string", "enum": ["kg", "g", "L", "mL", "pz", "m", "caja"] },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "supplier": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "sku", "barcode", "category", "unit", "stock", "minStock", "unitCost", "supplier", "location", "notes", "createdAt", "updatedAt"]
+    },
+    "Recipe": {
+      "title": "Recipe",
+      "description": "Fórmula o receta de producción compuesta por insumos del inventario.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yieldQty": { "type": "number" },
+        "yieldUnit": { "type": "string", "enum": ["kg", "g", "L", "mL", "pz", "m", "caja"] },
+        "outputMaterialId": { "type": "string", "minLength": 0, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "estimatedLaborCost": { "type": "number" },
+        "instructions": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "ingredients": { "type": "array", "description": "Lista acotada (1 a 40) de ingredientes con materialId, materialName, quantity y unit." },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "code", "category", "yieldQty", "yieldUnit", "outputMaterialId", "estimatedLaborCost", "instructions", "ingredients", "active", "createdAt", "updatedAt"]
+    },
+    "MasterFormula": {
+      "title": "MasterFormula",
+      "description": "Fórmula maestra informativa paramétrica (ej. jabón líquido potásico) sin requerimiento de stock ni entradas/salidas.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "baseOilName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "baseOilSap": { "type": "number" },
+        "baseOilNote": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "castorOilName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "castorOilSap": { "type": "number" },
+        "castorOilPct": { "type": "number" },
+        "castorOilNote": { "type": "string", "minLength": 0, "maxLength": 600 },
+        "baseLiters": { "type": "number" },
+        "superfatPct": { "type": "number" },
+        "kohPurityPct": { "type": "number" },
+        "lyeConcPct": { "type": "number" },
+        "finalConcPct": { "type": "number" },
+        "soapDensity": { "type": "number" },
+        "ethanolPct": { "type": "number" },
+        "ethanolDensity": { "type": "number" },
+        "initialDilutionRatio": { "type": "number" },
+        "additives": { "type": "array", "description": "Lista acotada (1 a 25) de aditivos porcentuales sobre la masa final base." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "title", "baseOilName", "baseOilSap", "baseOilNote",
+        "castorOilName", "castorOilSap", "castorOilPct", "castorOilNote",
+        "baseLiters", "superfatPct", "kohPurityPct", "lyeConcPct", "finalConcPct",
+        "soapDensity", "ethanolPct", "ethanolDensity", "initialDilutionRatio",
+        "additives", "updatedAt"
+      ]
+    },
+    "Movement": {
+      "title": "Movement",
+      "description": "Registro inmutable de movimientos de entrada, salida, ajuste o consumo de producción.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["entrada", "salida", "ajuste", "produccion_consumo", "produccion_alta"] },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "reference": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "materialId", "materialName", "sku", "type", "quantity", "unit", "previousStock", "newStock", "unitCost", "reference", "notes", "createdAt"]
+    },
+    "ProductionBatch": {
+      "title": "ProductionBatch",
+      "description": "Registro inmutable de un lote de producción ejecutado a partir de una fórmula.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "batchCode": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "recipeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "multiplier": { "type": "number" },
+        "producedQty": { "type": "number" },
+        "producedUnit": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "materialsCost": { "type": "number" },
+        "laborCost": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "costPerUnit": { "type": "number" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "batchCode", "recipeId", "recipeName", "multiplier", "producedQty", "producedUnit", "materialsCost", "laborCost", "totalCost", "costPerUnit", "notes", "createdAt"]
+    },
+    "WorkshopSettings": {
+      "title": "WorkshopSettings",
+      "description": "Configuración general del taller sin datos personales.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workshopName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "currency": { "type": "string", "enum": ["MXN", "USD", "EUR", "COP", "ARS", "CLP", "PEN"] },
+        "seeded": { "type": "boolean" },
+        "stockTrackingEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workshopName", "currency", "seeded", "updatedAt"]
+    },
+    "ProductionOrder": {
+      "title": "ProductionOrder",
+      "description": "Orden de producción completa informativa (aceites permitidos, escalado por litros, insumos, costos, empaque, MO y CIF).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "castorCostPerKg": { "type": "number" },
+        "oils": { "type": "array", "description": "Catálogo de aceites base permitidos (1 a 12) con SAP KOH, costo $/kg y notas." },
+        "meta": {
+          "type": "object",
+          "properties": {
+            "orderNumber": { "type": "string", "maxLength": 40 },
+            "date": { "type": "string", "maxLength": 20 },
+            "product": { "type": "string", "maxLength": 140 },
+            "lotCode": { "type": "string", "maxLength": 60 },
+            "responsible": { "type": "string", "maxLength": 80 },
+            "sourceWarehouse": { "type": "string", "maxLength": 60 },
+            "destWarehouse": { "type": "string", "maxLength": 60 },
+            "startDate": { "type": "string", "maxLength": 20 },
+            "endDate": { "type": "string", "maxLength": 20 },
+            "formulaVersion": { "type": "string", "maxLength": 80 },
+            "targetLiters": { "type": "number" },
+            "selectedOilId": { "type": "string", "maxLength": 40 }
+          }
+        },
+        "insumoCostsPerKg": { "type": "object", "description": "Mapa de costos unitarios $/kg por clave de insumo (máx 40)." },
+        "insumoRealG": { "type": "object", "description": "Mapa de pesos reales medidos en gramos por clave de insumo (máx 40)." },
+        "packaging": { "type": "array", "description": "Lista acotada (0 a 20) de partidas de empaque, mano de obra y CIF." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "castorCostPerKg", "oils", "meta", "insumoCostsPerKg", "insumoRealG", "packaging", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Inventario de materias primas, insumos y productos terminados por propietario."
+    },
+    "/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/Recipe" },
+      "description": "Fórmulas y recetas de producción por propietario."
+    },
+    "/masterFormulas/{formulaId}": {
+      "schema": { "$ref": "#/entities/MasterFormula" },
+      "description": "Fórmulas maestras informativas paramétricas con cálculo automático de saponificación y escalado."
+    },
+    "/productionOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ProductionOrder" },
+      "description": "Órdenes de producción informativas con catálogo de aceites permitidos, costos de insumos y empaque/MO/CIF."
+    },
+    "/movements/{movementId}": {
+      "schema": { "$ref": "#/entities/Movement" },
+      "description": "Historial inmutable de movimientos de inventario por propietario."
+    },
+    "/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/ProductionBatch" },
+      "description": "Historial inmutable de lotes de producción ejecutados por propietario."
+    },
+    "/settings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkshopSettings" },
+      "description": "Preferencias y bandera de carga inicial del taller por usuario."
+    }
+  }
+}

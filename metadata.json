@@ -1,0 +1,6 @@
+{
+  "name": "TallerBase",
+  "description": "Sistema de gestión de fórmulas de producción, control de inventarios, escaneo de códigos de barras, alertas de stock bajo y reportes en Excel y PDF para talleres.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
