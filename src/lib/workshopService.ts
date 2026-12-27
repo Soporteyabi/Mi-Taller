@@ -159,6 +159,23 @@ export async function saveProductionOrderWorkbook(
         formulaVersion: clampText(workbook.meta.formulaVersion, 80),
         targetLiters: Math.max(0.05, Math.min(100000, Number(workbook.meta.targetLiters) || 30)),
         selectedOilId: clampText(workbook.meta.selectedOilId, 40) || 'palma',
+        realLiters:
+          workbook.meta.realLiters !== null &&
+          workbook.meta.realLiters !== undefined &&
+          Number.isFinite(Number(workbook.meta.realLiters))
+            ? Math.min(100000, safeNonNegative(Number(workbook.meta.realLiters)))
+            : null,
+        status:
+          workbook.meta.status === 'Abierta' ||
+          workbook.meta.status === 'En proceso' ||
+          workbook.meta.status === 'Cerrada' ||
+          workbook.meta.status === 'Anulada'
+            ? workbook.meta.status
+            : 'Abierta',
+        responsibleSignature: clampText(
+          workbook.meta.responsibleSignature ?? 'Washington',
+          100
+        ),
       },
       insumoCostsPerKg: Object.fromEntries(
         Object.entries(workbook.insumoCostsPerKg || {})

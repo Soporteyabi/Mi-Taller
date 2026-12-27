@@ -155,7 +155,10 @@
             "endDate": { "type": "string", "maxLength": 20 },
             "formulaVersion": { "type": "string", "maxLength": 80 },
             "targetLiters": { "type": "number" },
-            "selectedOilId": { "type": "string", "maxLength": 40 }
+            "selectedOilId": { "type": "string", "maxLength": 40 },
+            "realLiters": { "type": ["number", "null"], "description": "Producción real medida en litros (opcional)." },
+            "status": { "type": "string", "enum": ["Abierta", "En proceso", "Cerrada", "Anulada"] },
+            "responsibleSignature": { "type": "string", "maxLength": 100 }
           }
         },
         "insumoCostsPerKg": { "type": "object", "description": "Mapa de costos unitarios $/kg por clave de insumo (máx 40)." },

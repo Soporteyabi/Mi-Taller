@@ -182,7 +182,8 @@ service cloud.firestore {
         && meta.keys().hasOnly([
           'orderNumber', 'date', 'product', 'lotCode', 'responsible',
           'sourceWarehouse', 'destWarehouse', 'startDate', 'endDate',
-          'formulaVersion', 'targetLiters', 'selectedOilId'
+          'formulaVersion', 'targetLiters', 'selectedOilId',
+          'realLiters', 'status', 'responsibleSignature'
         ])
         && meta.orderNumber is string && meta.orderNumber.size() <= 40
         && meta.date is string && meta.date.size() <= 20
@@ -195,7 +196,10 @@ service cloud.firestore {
         && meta.endDate is string && meta.endDate.size() <= 20
         && meta.formulaVersion is string && meta.formulaVersion.size() <= 80
         && meta.targetLiters is number && meta.targetLiters > 0 && meta.targetLiters <= 100000
-        && meta.selectedOilId is string && meta.selectedOilId.size() >= 1 && meta.selectedOilId.size() <= 40;
+        && meta.selectedOilId is string && meta.selectedOilId.size() >= 1 && meta.selectedOilId.size() <= 40
+        && (!('realLiters' in meta) || meta.realLiters == null || (meta.realLiters is number && meta.realLiters >= 0 && meta.realLiters <= 100000))
+        && (!('status' in meta) || (meta.status is string && meta.status in ['Abierta', 'En proceso', 'Cerrada', 'Anulada']))
+        && (!('responsibleSignature' in meta) || (meta.responsibleSignature is string && meta.responsibleSignature.size() <= 100));
     }
 
     function isValidPurchaseOrder(po) {

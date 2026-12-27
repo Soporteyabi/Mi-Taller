@@ -29,6 +29,8 @@ export interface PackagingItem {
   note: string;
 }
 
+export type OrderStatus = 'Abierta' | 'En proceso' | 'Cerrada' | 'Anulada';
+
 export interface ProductionOrderMeta {
   orderNumber: string;
   date: string;
@@ -42,6 +44,9 @@ export interface ProductionOrderMeta {
   formulaVersion: string;
   targetLiters: number;
   selectedOilId: string;
+  realLiters?: number | null;
+  status?: OrderStatus;
+  responsibleSignature?: string;
 }
 
 export interface MasterFormulaData {
@@ -243,6 +248,9 @@ export const DEFAULT_ORDER_META: ProductionOrderMeta = {
   formulaVersion: 'v8 palma + ricino 5 %',
   targetLiters: 30,
   selectedOilId: 'palma',
+  realLiters: null,
+  status: 'Abierta',
+  responsibleSignature: 'Washington',
 };
 
 export const DEFAULT_PURCHASE_ORDER: PurchaseOrderData = {
@@ -1045,9 +1053,37 @@ export function exportFullWorkbookExcel(
     [],
     ['COSTO TOTAL DE LA ORDEN', '', '', '', '', Number(order.grandTotalCost.toFixed(2)), ''],
     ['COSTO POR LITRO', '', '', '', '', Number(order.costPerLiter.toFixed(2)), `${meta.targetLiters} L`],
+    [],
+    ['Cierre de la OP'],
+    ['Producción estimada (L)', Number(order.calc.targetLiters.toFixed(1))],
+    ['Producción real (L)', meta.realLiters !== null && meta.realLiters !== undefined ? Number(meta.realLiters.toFixed(2)) : ''],
+    [
+      'Rendimiento real vs. estimado',
+      meta.realLiters !== null && meta.realLiters !== undefined && meta.realLiters > 0 && order.calc.targetLiters > 0
+        ? `${fmtNum((meta.realLiters / order.calc.targetLiters) * 100, 1)}%`
+        : '',
+    ],
+    [
+      'Merma (L)',
+      meta.realLiters !== null && meta.realLiters !== undefined
+        ? Number((order.calc.targetLiters - meta.realLiters).toFixed(2))
+        : '',
+    ],
+    ['Costo total del lote ($)', Math.round(order.grandTotalCost)],
+    [
+      'Costo por litro ($/L)',
+      Math.round(
+        meta.realLiters !== null && meta.realLiters !== undefined && meta.realLiters > 0
+          ? order.grandTotalCost / meta.realLiters
+          : order.costPerLiter
+      ),
+      'Usa la producción real si está cargada; si no, la estimada (el costo sería subestimado).',
+    ],
+    ['Estado', meta.status || 'Abierta'],
+    ['Firma del responsable', meta.responsibleSignature ?? 'Washington'],
   ];
   const wsOrder = XLSX.utils.aoa_to_sheet(orderRows);
-  wsOrder['!cols'] = [{ wch: 36 }, { wch: 10 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 42 }];
+  wsOrder['!cols'] = [{ wch: 36 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 16 }, { wch: 42 }];
   XLSX.utils.book_append_sheet(wb, wsOrder, 'Orden de Producción');
 
   // Sheet 2: Aceites permitidos
@@ -1434,19 +1470,38 @@ export function exportFullOrderPdf(
 
   y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 40) + 6;
 
+  const hasReal = meta.realLiters !== null && meta.realLiters !== undefined && meta.realLiters > 0;
+  const effectiveCostPerL = hasReal
+    ? order.grandTotalCost / (meta.realLiters as number)
+    : order.costPerLiter;
+  const yieldPct = hasReal && order.calc.targetLiters > 0
+    ? `${fmtNum(((meta.realLiters as number) / order.calc.targetLiters) * 100, 1)}%`
+    : '—';
+  const merma = meta.realLiters !== null && meta.realLiters !== undefined
+    ? `${fmtNum(order.calc.targetLiters - meta.realLiters, 1)} L`
+    : '—';
+
   autoTable(doc, {
     startY: y,
-    head: [['Resumen financiero de la orden', 'Valor']],
+    head: [['Cierre de la OP', 'Valor', 'Notas']],
     body: [
-      ['Total insumos químicos y aditivos', fmtMoney(order.totalInsumosCost)],
-      ['Total empaque, mano de obra y CIF', fmtMoney(order.totalPackagingCost)],
-      ['COSTO TOTAL DE LA ORDEN', fmtMoney(order.grandTotalCost)],
-      [`Costo por litro (${fmtNum(meta.targetLiters, 1)} L)`, fmtMoney(order.costPerLiter)],
+      ['Producción estimada (L)', fmtNum(order.calc.targetLiters, 1), 'Vinculada a Litros a producir'],
+      ['Producción real (L)', meta.realLiters !== null && meta.realLiters !== undefined ? fmtNum(meta.realLiters, 1) : '—', ''],
+      ['Rendimiento real vs. estimado', yieldPct, ''],
+      ['Merma (L)', merma, ''],
+      ['Costo total del lote ($)', fmtMoneyRound(order.grandTotalCost), 'Insumos + empaque, MO y CIF'],
+      ['Costo por litro ($/L)', fmtMoneyRound(effectiveCostPerL), 'Usa la producción real si está cargada; si no, la estimada (el costo sería subestimado).'],
+      ['Estado', meta.status || 'Abierta', ''],
+      ['Firma del responsable', meta.responsibleSignature ?? 'Washington', ''],
     ],
-    theme: 'striped',
+    theme: 'grid',
     headStyles: { fillColor: [15, 76, 92], fontSize: 8.5 },
-    bodyStyles: { fontSize: 9 },
-    columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } },
+    bodyStyles: { fontSize: 8.2 },
+    columnStyles: {
+      0: { cellWidth: 58, fontStyle: 'bold' },
+      1: { halign: 'right', cellWidth: 34, fontStyle: 'bold' },
+      2: { fontStyle: 'italic', textColor: [75, 85, 99] },
+    },
     margin: { left: 14, right: 14 },
   });
 

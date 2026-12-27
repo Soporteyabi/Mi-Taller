@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   Plus,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Trash2,
@@ -16,10 +17,12 @@ import {
   exportFullOrderPdf,
   exportFullWorkbookExcel,
   fmtMoney,
+  fmtMoneyRound,
   fmtNum,
   type AllowedOil,
   type MasterAdditive,
   type MasterFormulaData,
+  type OrderStatus,
   type PackagingItem,
   type ProductionOrderMeta,
   type ProductionOrderWorkbook,
@@ -98,6 +101,24 @@ function parseOptionalNumber(raw: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+function generateLotCode(dateStr: string, orderNumber: string): string {
+  const cleanDate = dateStr.trim();
+  let ymd = '';
+  const isoMatch = cleanDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    ymd = `${isoMatch[1]}${isoMatch[2]}${isoMatch[3]}`;
+  } else {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    ymd = `${y}${m}${d}`;
+  }
+  const numMatch = orderNumber.match(/(\d+)\s*$/);
+  const seq = numMatch ? String(parseInt(numMatch[1], 10)).padStart(2, '0') : '01';
+  return `L-${ymd}-${seq}`;
+}
+
 export function MasterFormulaView({
   uid,
   workshopName,
@@ -141,6 +162,16 @@ export function MasterFormulaView({
       ...prev,
       meta: { ...prev.meta, [key]: value },
     }));
+  };
+
+  const handleAutoLot = () => {
+    const generated = generateLotCode(workbook.meta.date, workbook.meta.orderNumber);
+    if (workbook.meta.lotCode.trim() === generated) {
+      onNotify(`El lote ${generated} ya coincide con la fecha y el N° de orden.`);
+      return;
+    }
+    updateMeta('lotCode', generated);
+    onNotify(`Lote generado automáticamente: ${generated}`);
   };
 
   const selectBaseOil = (oilId: string) => {
@@ -427,7 +458,14 @@ export function MasterFormulaView({
               {fmtMoney(order.grandTotalCost)}
             </div>
             <div className="text-[11px] font-mono tabular-nums font-semibold text-[#111827]">
-              {fmtMoney(order.costPerLiter)} / L
+              {fmtMoney(
+                workbook.meta.realLiters !== null &&
+                  workbook.meta.realLiters !== undefined &&
+                  workbook.meta.realLiters > 0
+                  ? order.grandTotalCost / workbook.meta.realLiters
+                  : order.costPerLiter
+              )}{' '}
+              / L
             </div>
           </div>
         </div>
@@ -508,13 +546,22 @@ export function MasterFormulaView({
                   <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
                     Lote
                   </label>
-                  <div className="col-span-7 px-3 py-1.5">
+                  <div className="col-span-7 px-2.5 py-1.5 flex items-center gap-1.5">
                     <input
                       type="text"
                       value={workbook.meta.lotCode}
                       onChange={(e) => updateMeta('lotCode', e.target.value)}
-                      className="w-full bg-transparent text-xs font-mono font-medium text-[#1D4ED8] focus:outline-none"
+                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-[#1D4ED8] focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={handleAutoLot}
+                      title="Generar lote automáticamente según fecha y N° de orden"
+                      className="no-print shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F4C5C] bg-[#E6F0F2] hover:bg-[#D1E4E8] border border-[#BFD7DC] rounded transition-colors"
+                    >
+                      <RefreshCw className="w-2.5 h-2.5" />
+                      Auto
+                    </button>
                   </div>
                 </div>
                 <div className="grid grid-cols-12 items-center">
@@ -880,13 +927,168 @@ export function MasterFormulaView({
             </div>
             <div className="p-4 bg-[#0F4C5C] text-white">
               <div className="text-xs text-white/80">
-                Costo por litro ({fmtNum(calc.targetLiters, 1)} L)
+                Costo por litro (
+                {workbook.meta.realLiters !== null &&
+                workbook.meta.realLiters !== undefined &&
+                workbook.meta.realLiters > 0
+                  ? `${fmtNum(workbook.meta.realLiters, 1)} L reales`
+                  : `${fmtNum(calc.targetLiters, 1)} L est.`}
+                )
               </div>
               <div className="font-mono tabular-nums text-xl font-bold mt-0.5">
-                {fmtMoney(order.costPerLiter)} / L
+                {fmtMoney(
+                  workbook.meta.realLiters !== null &&
+                    workbook.meta.realLiters !== undefined &&
+                    workbook.meta.realLiters > 0
+                    ? order.grandTotalCost / workbook.meta.realLiters
+                    : order.costPerLiter
+                )}{' '}
+                / L
               </div>
             </div>
           </div>
+
+          {/* Cierre de la OP */}
+          {(() => {
+            const realL =
+              workbook.meta.realLiters !== null && workbook.meta.realLiters !== undefined
+                ? workbook.meta.realLiters
+                : null;
+            const hasReal = realL !== null && Number.isFinite(realL) && realL > 0;
+            const yieldPct =
+              hasReal && calc.targetLiters > 0 ? (realL / calc.targetLiters) * 100 : null;
+            const mermaL =
+              realL !== null && Number.isFinite(realL) ? calc.targetLiters - realL : null;
+            const effectiveCostPerL = hasReal
+              ? order.grandTotalCost / realL
+              : order.costPerLiter;
+
+            return (
+              <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+                <div className="bg-[#0F4C5C] text-white px-4 py-2.5">
+                  <h3 className="text-xs sm:text-sm font-semibold">Cierre de la OP</h3>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <tbody className="divide-y divide-[#E4E7EC]">
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827] w-[260px]">
+                          Producción estimada (L)
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#15803D] w-[150px] border-l border-[#E4E7EC]">
+                          {fmtNum(calc.targetLiters, 1)}
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]">
+                          Vinculada a Litros a producir.
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827]">
+                          Producción real (L)
+                        </td>
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={realL !== null ? String(realL) : ''}
+                            onChange={(e) =>
+                              updateMeta('realLiters', parseOptionalNumber(e.target.value))
+                            }
+                            placeholder=""
+                            className="w-full text-right font-mono tabular-nums font-semibold text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827]">
+                          Rendimiento real vs. estimado
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827] border-l border-[#E4E7EC]">
+                          {yieldPct !== null ? `${fmtNum(yieldPct, 1)}%` : ''}
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827]">
+                          Merma (L)
+                        </td>
+                        <td
+                          className={`px-3 py-2 text-right font-mono tabular-nums font-medium border-l border-[#E4E7EC] ${
+                            mermaL !== null && mermaL > 0
+                              ? 'text-[#B91C1C]'
+                              : mermaL !== null && mermaL < 0
+                              ? 'text-[#15803D]'
+                              : 'text-[#111827]'
+                          }`}
+                        >
+                          {mermaL !== null ? `${fmtNum(mermaL, 1)}` : ''}
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                      <tr className="bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-bold text-[#111827]">
+                          Costo total del lote ($)
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#E4E7EC]">
+                          {fmtMoneyRound(order.grandTotalCost)}
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                      <tr className="bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-bold text-[#111827]">
+                          Costo por litro ($/L)
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#E4E7EC]">
+                          {fmtMoneyRound(effectiveCostPerL)}
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]">
+                          Usa la producción real si está cargada; si no, la estimada (el costo sería subestimado).
+                        </td>
+                      </tr>
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827]">
+                          Estado
+                        </td>
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                          <select
+                            value={workbook.meta.status || 'Abierta'}
+                            onChange={(e) =>
+                              updateMeta('status', e.target.value as OrderStatus)
+                            }
+                            className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                          >
+                            <option value="Abierta">Abierta</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Cerrada">Cerrada</option>
+                            <option value="Anulada">Anulada</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                      <tr className="hover:bg-[#F9FAFB]">
+                        <td className="px-4 py-2 font-medium text-[#111827]">
+                          Firma del responsable
+                        </td>
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                          <input
+                            type="text"
+                            value={workbook.meta.responsibleSignature ?? 'Washington'}
+                            onChange={(e) =>
+                              updateMeta('responsibleSignature', e.target.value)
+                            }
+                            className="w-full bg-transparent text-xs font-medium text-[#1D4ED8] focus:outline-none"
+                          />
+                        </td>
+                        <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
