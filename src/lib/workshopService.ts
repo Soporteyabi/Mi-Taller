@@ -184,6 +184,156 @@ export async function saveProductionOrderWorkbook(
         unitCost: p.unitCost !== null && Number.isFinite(p.unitCost) ? safeNonNegative(p.unitCost) : null,
         note: clampText(p.note, 200),
       })),
+      ...(workbook.purchaseOrder
+        ? {
+            purchaseOrder: {
+              poNumber: clampText(workbook.purchaseOrder.poNumber, 40),
+              date: clampText(workbook.purchaseOrder.date, 20),
+              supplier: clampText(workbook.purchaseOrder.supplier, 140),
+              nitPhone: clampText(workbook.purchaseOrder.nitPhone, 80),
+              requiredDeliveryDate: clampText(workbook.purchaseOrder.requiredDeliveryDate, 20),
+              paymentTerms: clampText(workbook.purchaseOrder.paymentTerms, 120),
+              observations: clampText(workbook.purchaseOrder.observations, 1200),
+              insumoStockKg: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.insumoStockKg || {})
+                  .slice(0, 40)
+                  .map(([k, v]) => [
+                    clampText(k, 40),
+                    v !== null && v !== undefined && Number.isFinite(Number(v))
+                      ? safeNonNegative(Number(v))
+                      : null,
+                  ])
+              ),
+              insumoUnitCostOverride: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.insumoUnitCostOverride || {})
+                  .slice(0, 40)
+                  .map(([k, v]) => [
+                    clampText(k, 40),
+                    v !== null && v !== undefined && Number.isFinite(Number(v))
+                      ? safeNonNegative(Number(v))
+                      : null,
+                  ])
+              ),
+              packagingStock: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.packagingStock || {})
+                  .slice(0, 20)
+                  .map(([k, v]) => [
+                    clampText(k, 40),
+                    v !== null && v !== undefined && Number.isFinite(Number(v))
+                      ? safeNonNegative(Number(v))
+                      : null,
+                  ])
+              ),
+              packagingUnitCostOverride: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.packagingUnitCostOverride || {})
+                  .slice(0, 20)
+                  .map(([k, v]) => [
+                    clampText(k, 40),
+                    v !== null && v !== undefined && Number.isFinite(Number(v))
+                      ? safeNonNegative(Number(v))
+                      : null,
+                  ])
+              ),
+              extraItems: (workbook.purchaseOrder.extraItems || []).slice(0, 30).map((ex) => ({
+                id: clampText(ex.id, 40),
+                section: ex.section === 'empaque' ? 'empaque' : 'insumos',
+                name: clampText(ex.name, 120),
+                unit: clampText(ex.unit, 20) || 'u',
+                required: safeNonNegative(Number(ex.required) || 0),
+                inStock:
+                  ex.inStock !== null && ex.inStock !== undefined && Number.isFinite(Number(ex.inStock))
+                    ? safeNonNegative(Number(ex.inStock))
+                    : null,
+                unitCost: safeNonNegative(Number(ex.unitCost) || 0),
+              })),
+            },
+          }
+        : {}),
+      ...(workbook.processLog
+        ? {
+            processLog: {
+              safetyNote: clampText(workbook.processLog.safetyNote, 800),
+              steps: (workbook.processLog.steps || []).slice(0, 40).map((s, idx) => ({
+                id: clampText(s.id, 40) || `p${idx + 1}`,
+                num: Math.max(1, Math.min(999, Number(s.num) || idx + 1)),
+                step: clampText(s.step, 500),
+                time: clampText(s.time, 20),
+                tempC: clampText(s.tempC, 20),
+                responsible: clampText(s.responsible, 80),
+                okObs: clampText(s.okObs, 300),
+                done: Boolean(s.done),
+              })),
+              qualityParams: (workbook.processLog.qualityParams || []).slice(0, 30).map((q, idx) => ({
+                id: clampText(q.id, 40) || `q${idx + 1}`,
+                num: Math.max(1, Math.min(999, Number(q.num) || idx + 1)),
+                parameter: clampText(q.parameter, 140),
+                targetRange: clampText(q.targetRange, 200),
+                measuredValue: clampText(q.measuredValue, 120),
+                responsible: clampText(q.responsible, 80),
+                complies:
+                  q.complies === 'Sí' || q.complies === 'No' || q.complies === 'En revisión'
+                    ? q.complies
+                    : '',
+              })),
+            },
+          }
+        : {}),
+      ...(workbook.labData
+        ? {
+            labData: {
+              trialOilMassG: Math.max(1, Math.min(100000, Number(workbook.labData.trialOilMassG) || 600)),
+              criteria: (workbook.labData.criteria || []).slice(0, 40).map((c, idx) => ({
+                id: clampText(c.id, 40) || `c${idx + 1}`,
+                criterion: clampText(c.criterion, 160),
+                minMax: clampText(c.minMax, 120),
+                method: clampText(c.method, 160),
+                howToMeasure: clampText(c.howToMeasure, 240),
+                notes: clampText(c.notes, 300),
+                isExample: Boolean(c.isExample),
+              })),
+              trials: (workbook.labData.trials || []).slice(0, 40).map((t, idx) => ({
+                id: clampText(t.id, 40) || `t${idx + 1}`,
+                code: clampText(t.code, 20) || `E${idx + 1}`,
+                roundVariable: clampText(t.roundVariable, 80),
+                oilId: clampText(t.oilId, 40) || 'girasol',
+                superfatPct: Math.max(0, Math.min(50, Number(t.superfatPct) || 0)),
+                ethanolPct: Math.max(0, Math.min(200, Number(t.ethanolPct) || 0)),
+                finalConcPct: Math.max(1, Math.min(80, Number(t.finalConcPct) || 20)),
+                observations: clampText(t.observations, 300),
+              })),
+              measurements: (workbook.labData.measurements || []).slice(0, 40).map((m, idx) => ({
+                trialId: clampText(m.trialId, 40) || `t${idx + 1}`,
+                code: clampText(m.code, 20) || `E${idx + 1}`,
+                ph: clampText(m.ph, 40),
+                freeAlkali: clampText(m.freeAlkali, 60),
+                viscosityCp: clampText(m.viscosityCp, 60),
+                appearance: clampText(m.appearance, 100),
+                hardWater: clampText(m.hardWater, 100),
+                foamMm: clampText(m.foamMm, 40),
+                washScore: clampText(m.washScore, 40),
+                stability5C: clampText(m.stability5C, 80),
+                stability40C: clampText(m.stability40C, 80),
+                doseMl: clampText(m.doseMl, 40),
+                costPerWash: clampText(m.costPerWash, 60),
+                complies:
+                  m.complies === 'Sí' || m.complies === 'No' || m.complies === 'Parcial'
+                    ? m.complies
+                    : '',
+                decisionNotes: clampText(m.decisionNotes, 240),
+              })),
+              washingGuide: {
+                title: clampText(workbook.labData.washingGuide?.title || '', 160),
+                rows: (workbook.labData.washingGuide?.rows || []).slice(0, 20).map((r, idx) => ({
+                  id: clampText(r.id, 40) || `w${idx + 1}`,
+                  loadTitle: clampText(r.loadTitle, 160),
+                  instruction: clampText(r.instruction, 500),
+                })),
+                tipTitle: clampText(workbook.labData.washingGuide?.tipTitle || '', 180),
+                tipBody: clampText(workbook.labData.washingGuide?.tipBody || '', 1000),
+              },
+            },
+          }
+        : {}),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {

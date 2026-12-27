@@ -67,6 +67,58 @@ export interface MasterFormulaData {
   additives: MasterAdditive[];
 }
 
+export interface PurchaseExtraItem {
+  id: string;
+  section: 'insumos' | 'empaque';
+  name: string;
+  unit: string;
+  required: number;
+  inStock: number | null;
+  unitCost: number;
+}
+
+export interface PurchaseOrderData {
+  poNumber: string;
+  date: string;
+  supplier: string;
+  nitPhone: string;
+  requiredDeliveryDate: string;
+  paymentTerms: string;
+  observations: string;
+  insumoStockKg: Record<string, number | null>;
+  insumoUnitCostOverride: Record<string, number | null>;
+  packagingStock: Record<string, number | null>;
+  packagingUnitCostOverride: Record<string, number | null>;
+  extraItems: PurchaseExtraItem[];
+}
+
+export interface ProcessStep {
+  id: string;
+  num: number;
+  step: string;
+  time: string;
+  tempC: string;
+  responsible: string;
+  okObs: string;
+  done?: boolean;
+}
+
+export interface QualityParam {
+  id: string;
+  num: number;
+  parameter: string;
+  targetRange: string;
+  measuredValue: string;
+  responsible: string;
+  complies: '' | 'Sí' | 'No' | 'En revisión';
+}
+
+export interface ProcessLogData {
+  safetyNote: string;
+  steps: ProcessStep[];
+  qualityParams: QualityParam[];
+}
+
 export interface ProductionOrderWorkbook {
   oils: AllowedOil[];
   castorCostPerKg: number;
@@ -74,6 +126,9 @@ export interface ProductionOrderWorkbook {
   insumoCostsPerKg: Record<string, number>;
   insumoRealG: Record<string, number | null>;
   packaging: PackagingItem[];
+  purchaseOrder?: PurchaseOrderData;
+  processLog?: ProcessLogData;
+  labData?: import('./labGuide').LabGuideData;
 }
 
 export const DEFAULT_ALLOWED_OILS: AllowedOil[] = [
@@ -190,6 +245,213 @@ export const DEFAULT_ORDER_META: ProductionOrderMeta = {
   selectedOilId: 'palma',
 };
 
+export const DEFAULT_PURCHASE_ORDER: PurchaseOrderData = {
+  poNumber: '',
+  date: '2026-11-28',
+  supplier: '',
+  nitPhone: '',
+  requiredDeliveryDate: '',
+  paymentTerms: '',
+  observations: '',
+  insumoStockKg: {},
+  insumoUnitCostOverride: {},
+  packagingStock: {},
+  packagingUnitCostOverride: {},
+  extraItems: [],
+};
+
+export const DEFAULT_PROCESS_LOG: ProcessLogData = {
+  safetyNote:
+    'Seguridad: guantes, gafas y delantal resistentes a álcali. KOH siempre sobre el agua, nunca al revés. Ventilar. Tener agua limpia cerca. Alcohol: sin llama ni chispas, al aire libre, extintor a mano; baño maría por debajo de 78 °C.',
+  steps: [
+    {
+      id: 'p1',
+      num: 1,
+      step: 'Verificar que el aceite base sea el indicado en la OP; filtrar y pesar EN GRAMOS (palma y ricino por separado)',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p2',
+      num: 2,
+      step: 'Pesar KOH (anotar lote y pureza: 98 %) y agua destilada',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p3',
+      num: 3,
+      step: 'Medir el alcohol etanol 96 % y mezclarlo con el aceite (palma + ricino) hasta que quede homogéneo. Aparte, preparar la lejía (KOH sobre el agua, agitar) y dejar enfriar',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p4',
+      num: 4,
+      step: 'Agregar la lejía al aceite con alcohol (orden: aceite → alcohol → lejía, nunca la lejía antes del alcohol), agitando',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p5',
+      num: 5,
+      step: 'Saponificar agitando hasta pasta homogénea y translúcida',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p6',
+      num: 6,
+      step: 'Retirar el alcohol por evaporación (sin llama, ventilado) hasta que no huela a alcohol',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p7',
+      num: 7,
+      step: 'Prueba de la cucharadita en agua caliente: sin gotas ni película de aceite = saponificó',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p8',
+      num: 8,
+      step: 'Diluir con el agua inicial y disolver la pasta; ajustar con agua adicional (registrar gramos)',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p9',
+      num: 9,
+      step: 'Reposar 24 horas SIN batir (la base se disuelve sola); registrar la hora de inicio',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p10',
+      num: 10,
+      step: 'Al día siguiente: agregar fragancia y aditivos, primero el colorante matizador y después el color base (registrar gramos). Sal solo si hace falta',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p11',
+      num: 11,
+      step: 'Control de calidad (tabla inferior)',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+    {
+      id: 'p12',
+      num: 12,
+      step: 'Envasar bien tapado, etiquetar y registrar lote',
+      time: '',
+      tempC: '',
+      responsible: '',
+      okObs: '',
+      done: false,
+    },
+  ],
+  qualityParams: [
+    {
+      id: 'q1',
+      num: 1,
+      parameter: 'pH (dilución 1:10)',
+      targetRange: 'Definir tras 2–3 lotes',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q2',
+      num: 2,
+      parameter: 'KOH libre / alcalinidad excesiva',
+      targetRange: 'Debe ser mínima; definir método',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q3',
+      num: 3,
+      parameter: 'Aspecto (transparencia, separación)',
+      targetRange: 'Homogéneo, sin separación',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q4',
+      num: 4,
+      parameter: 'Olor',
+      targetRange: 'Sin rancidez marcada',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q5',
+      num: 5,
+      parameter: 'Color',
+      targetRange: 'Uniforme entre lotes',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q6',
+      num: 6,
+      parameter: 'Viscosidad / consistencia',
+      targetRange: 'Definir tras 2–3 lotes',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+    {
+      id: 'q7',
+      num: 7,
+      parameter: 'Densidad (g/mL)',
+      targetRange: 'Definir; sirve para validar litros',
+      measuredValue: '',
+      responsible: '',
+      complies: '',
+    },
+  ],
+};
+
 export const DEFAULT_WORKBOOK: ProductionOrderWorkbook = {
   oils: DEFAULT_ALLOWED_OILS,
   castorCostPerKg: DEFAULT_CASTOR_COST_PER_KG,
@@ -197,6 +459,8 @@ export const DEFAULT_WORKBOOK: ProductionOrderWorkbook = {
   insumoCostsPerKg: DEFAULT_INSUMO_COSTS_PER_KG,
   insumoRealG: {},
   packaging: DEFAULT_PACKAGING_ITEMS,
+  purchaseOrder: DEFAULT_PURCHASE_ORDER,
+  processLog: DEFAULT_PROCESS_LOG,
 };
 
 export const DEFAULT_POTASSIUM_SOAP_FORMULA: Omit<MasterFormulaData, 'id' | 'ownerId'> = {
@@ -519,6 +783,224 @@ export function fmtMoney(value: number): string {
   }).format(Number.isFinite(value) ? value : 0)}`;
 }
 
+export function fmtMoneyRound(value: number): string {
+  return `$${new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(Number.isFinite(value) ? value : 0))}`;
+}
+
+export interface PurchaseOrderRow {
+  key: string;
+  num: string;
+  description: string;
+  unit: string;
+  required: number;
+  inStock: number | null;
+  toBuy: number;
+  unitCost: number;
+  hasCostOverride: boolean;
+  subtotal: number;
+  isExtra?: boolean;
+  extraId?: string;
+}
+
+export interface ComputedPurchaseOrder {
+  insumoRows: PurchaseOrderRow[];
+  empaqueRows: PurchaseOrderRow[];
+  subtotalInsumos: number;
+  subtotalEmpaque: number;
+  totalEstimated: number;
+}
+
+export function computePurchaseOrder(
+  order: ComputedProductionOrder,
+  poInput?: PurchaseOrderData
+): ComputedPurchaseOrder {
+  const po = poInput || DEFAULT_PURCHASE_ORDER;
+
+  const findInsumo = (key: string) => order.insumos.find((r) => r.key === key);
+  const waterLye = findInsumo('waterLye');
+  const waterDilution = findInsumo('waterDilution');
+  const waterAdditional = findInsumo('waterAdditional');
+  const combinedWaterG =
+    (waterLye?.plannedG ?? 0) +
+    (waterDilution?.plannedG ?? 0) +
+    (waterAdditional?.plannedG ?? 0);
+  const combinedWaterCost =
+    waterLye?.costPerKg ?? DEFAULT_INSUMO_COSTS_PER_KG.waterLye;
+
+  const buildInsumoRow = (
+    key: string,
+    num: string,
+    description: string,
+    plannedG: number,
+    defaultUnitCost: number
+  ): PurchaseOrderRow => {
+    const required = plannedG / 1000;
+    const rawStock = po.insumoStockKg?.[key];
+    const inStock =
+      rawStock !== null && rawStock !== undefined && Number.isFinite(rawStock)
+        ? rawStock
+        : null;
+    const toBuy = Math.max(0, required - (inStock ?? 0));
+    const override = po.insumoUnitCostOverride?.[key];
+    const hasCostOverride =
+      override !== null && override !== undefined && Number.isFinite(override);
+    const unitCost = hasCostOverride ? (override as number) : defaultUnitCost;
+    return {
+      key,
+      num,
+      description,
+      unit: 'kg',
+      required,
+      inStock,
+      toBuy,
+      unitCost,
+      hasCostOverride,
+      subtotal: toBuy * unitCost,
+    };
+  };
+
+  const baseOilRow = findInsumo('baseOil');
+  const castorRow = findInsumo('castorOil');
+  const kohRow = findInsumo('koh');
+  const ethanolRow = findInsumo('ethanol');
+  const standardKeys = new Set([
+    'baseOil',
+    'castorOil',
+    'koh',
+    'ethanol',
+    'waterLye',
+    'waterDilution',
+    'waterAdditional',
+  ]);
+  const additiveRows = order.insumos.filter((r) => !standardKeys.has(r.key));
+
+  const insumoRows: PurchaseOrderRow[] = [
+    buildInsumoRow(
+      'baseOil',
+      '1',
+      baseOilRow?.label || order.selectedOil.name,
+      baseOilRow?.plannedG ?? 0,
+      baseOilRow?.costPerKg ?? 0
+    ),
+    buildInsumoRow(
+      'castorOil',
+      '',
+      castorRow?.label || 'Aceite de ricino',
+      castorRow?.plannedG ?? 0,
+      castorRow?.costPerKg ?? 0
+    ),
+    buildInsumoRow(
+      'koh',
+      '2',
+      kohRow?.label || 'KOH comercial (potasa cáustica)',
+      kohRow?.plannedG ?? 0,
+      kohRow?.costPerKg ?? 0
+    ),
+    buildInsumoRow(
+      'ethanol',
+      '3',
+      ethanolRow?.label || 'Alcohol etanol 96 %',
+      ethanolRow?.plannedG ?? 0,
+      ethanolRow?.costPerKg ?? 0
+    ),
+    buildInsumoRow(
+      'waterCombined',
+      '4',
+      'Agua destilada (lejía, dilución y adicional)',
+      combinedWaterG,
+      combinedWaterCost
+    ),
+    ...additiveRows.map((ad, idx) =>
+      buildInsumoRow(ad.key, String(idx + 5), ad.label, ad.plannedG, ad.costPerKg)
+    ),
+  ];
+
+  // Add user-defined extra insumo items
+  let extraInsumoNum = additiveRows.length + 5;
+  for (const extra of po.extraItems || []) {
+    if (extra.section !== 'insumos') continue;
+    const toBuy = Math.max(0, extra.required - (extra.inStock ?? 0));
+    insumoRows.push({
+      key: `extra-${extra.id}`,
+      num: String(extraInsumoNum++),
+      description: extra.name,
+      unit: extra.unit || 'kg',
+      required: extra.required,
+      inStock: extra.inStock,
+      toBuy,
+      unitCost: extra.unitCost,
+      hasCostOverride: false,
+      subtotal: toBuy * extra.unitCost,
+      isExtra: true,
+      extraId: extra.id,
+    });
+  }
+
+  // Empaque items only (Envases, Tapas, Etiquetas — excluding MO and CIF)
+  const packagingOnly = order.packagingComputed.filter(
+    (p) => p.id !== 'mano-obra' && p.id !== 'energia'
+  );
+  const empaqueRows: PurchaseOrderRow[] = packagingOnly.map((p, idx) => {
+    const required = p.planned ?? 0;
+    const rawStock = po.packagingStock?.[p.id];
+    const inStock =
+      rawStock !== null && rawStock !== undefined && Number.isFinite(rawStock)
+        ? rawStock
+        : null;
+    const toBuy = Math.max(0, required - (inStock ?? 0));
+    const override = po.packagingUnitCostOverride?.[p.id];
+    const hasCostOverride =
+      override !== null && override !== undefined && Number.isFinite(override);
+    const unitCost = hasCostOverride ? (override as number) : p.unitCost ?? 0;
+    return {
+      key: p.id,
+      num: String(idx + 1),
+      description: p.name,
+      unit: p.unit,
+      required,
+      inStock,
+      toBuy,
+      unitCost,
+      hasCostOverride,
+      subtotal: toBuy * unitCost,
+    };
+  });
+
+  let extraEmpNum = empaqueRows.length + 1;
+  for (const extra of po.extraItems || []) {
+    if (extra.section !== 'empaque') continue;
+    const toBuy = Math.max(0, extra.required - (extra.inStock ?? 0));
+    empaqueRows.push({
+      key: `extra-${extra.id}`,
+      num: String(extraEmpNum++),
+      description: extra.name,
+      unit: extra.unit || 'u',
+      required: extra.required,
+      inStock: extra.inStock,
+      toBuy,
+      unitCost: extra.unitCost,
+      hasCostOverride: false,
+      subtotal: toBuy * extra.unitCost,
+      isExtra: true,
+      extraId: extra.id,
+    });
+  }
+
+  const subtotalInsumos = insumoRows.reduce((s, r) => s + r.subtotal, 0);
+  const subtotalEmpaque = empaqueRows.reduce((s, r) => s + r.subtotal, 0);
+
+  return {
+    insumoRows,
+    empaqueRows,
+    subtotalInsumos,
+    subtotalEmpaque,
+    totalEstimated: subtotalInsumos + subtotalEmpaque,
+  };
+}
+
 export function exportFullWorkbookExcel(
   formula: Omit<MasterFormulaData, 'id' | 'ownerId'>,
   workbook: ProductionOrderWorkbook,
@@ -615,7 +1097,255 @@ export function exportFullWorkbookExcel(
   wsFormula['!cols'] = [{ wch: 36 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 10 }];
   XLSX.utils.book_append_sheet(wb, wsFormula, 'Fórmula Maestra');
 
+  // Sheet 4: Orden de compra
+  const po = workbook.purchaseOrder || DEFAULT_PURCHASE_ORDER;
+  const computedPo = computePurchaseOrder(order, po);
+  const poRows: (string | number)[][] = [
+    ['ORDEN DE COMPRA'],
+    [`${meta.product} · insumos y empaque de la orden de producción`],
+    ['N° orden de compra', po.poNumber, 'Fecha', po.date],
+    ['Proveedor', po.supplier, 'NIT / Teléfono', po.nitPhone],
+    ['Fecha requerida entrega', po.requiredDeliveryDate, 'Condiciones de pago', po.paymentTerms],
+    ['Orden de producción', meta.orderNumber, 'Lote', meta.lotCode],
+    ['Litros a producir', `${fmtNum(meta.targetLiters, 1)} L`, 'Aceite base', order.selectedOil.name],
+    [],
+    ['1. INSUMOS'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/kg)', 'Subtotal ($)'],
+    ...computedPo.insumoRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      Number(r.required.toFixed(3)),
+      r.inStock !== null ? Number(r.inStock.toFixed(3)) : '',
+      Number(r.toBuy.toFixed(3)),
+      Number(r.unitCost.toFixed(2)),
+      Math.round(r.subtotal),
+    ]),
+    ['', '', '', '', '', '', 'Subtotal insumos', Math.round(computedPo.subtotalInsumos)],
+    [],
+    ['2. EMPAQUE'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/u)', 'Subtotal ($)'],
+    ...computedPo.empaqueRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      Number(r.required.toFixed(2)),
+      r.inStock !== null ? Number(r.inStock.toFixed(2)) : '',
+      Number(r.toBuy.toFixed(2)),
+      Number(r.unitCost.toFixed(2)),
+      Math.round(r.subtotal),
+    ]),
+    ['', '', '', '', '', '', 'Subtotal empaque', Math.round(computedPo.subtotalEmpaque)],
+    [],
+    ['TOTAL ESTIMADO DE LA COMPRA', '', '', '', '', '', '', Math.round(computedPo.totalEstimated)],
+    [],
+    ['Observaciones', po.observations],
+  ];
+  const wsPo = XLSX.utils.aoa_to_sheet(poRows);
+  wsPo['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, wsPo, 'Orden de Compra');
+
+  // Sheet 5: Proceso y control de calidad
+  const pl = workbook.processLog || DEFAULT_PROCESS_LOG;
+  const plRows: (string | number)[][] = [
+    ['Proceso y control de calidad'],
+    [pl.safetyNote],
+    ['Orden de producción', meta.orderNumber, 'Lote', meta.lotCode, 'Litros', `${fmtNum(meta.targetLiters, 1)} L`],
+    [],
+    ['N.º', 'Paso', 'Hora', 'Temperatura (°C)', 'Responsable', 'OK / Observaciones'],
+    ...pl.steps.map((s) => [s.num, s.step, s.time, s.tempC, s.responsible, s.okObs]),
+    [],
+    ['N.º', 'Parámetro de calidad', 'Rango objetivo', 'Valor medido', 'Responsable', 'Cumple (Sí/No)'],
+    ...pl.qualityParams.map((q) => [q.num, q.parameter, q.targetRange, q.measuredValue, q.responsible, q.complies]),
+  ];
+  const wsPl = XLSX.utils.aoa_to_sheet(plRows);
+  wsPl['!cols'] = [{ wch: 6 }, { wch: 58 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 24 }];
+  XLSX.utils.book_append_sheet(wb, wsPl, 'Proceso y Calidad');
+
   XLSX.writeFile(wb, `Orden_${meta.orderNumber.replace(/[^A-Za-z0-9\-]/g, '')}_${fmtNum(meta.targetLiters, 0)}L.xlsx`);
+}
+
+export function exportPurchaseOrderExcel(
+  workbook: ProductionOrderWorkbook,
+  order: ComputedProductionOrder,
+  computedPo: ComputedPurchaseOrder,
+  workshopName: string
+): void {
+  const wb = XLSX.utils.book_new();
+  const { meta } = workbook;
+  const po = workbook.purchaseOrder || DEFAULT_PURCHASE_ORDER;
+  const rows: (string | number)[][] = [
+    ['ORDEN DE COMPRA'],
+    [`${meta.product} · ${workshopName}`],
+    ['N° orden de compra', po.poNumber, 'Fecha', po.date],
+    ['Proveedor', po.supplier, 'NIT / Teléfono', po.nitPhone],
+    ['Fecha requerida entrega', po.requiredDeliveryDate, 'Condiciones de pago', po.paymentTerms],
+    ['Orden de producción', meta.orderNumber, 'Lote', meta.lotCode],
+    ['Litros a producir', `${fmtNum(meta.targetLiters, 1)} L`, 'Aceite base', order.selectedOil.name],
+    [],
+    ['1. INSUMOS'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/kg)', 'Subtotal ($)'],
+    ...computedPo.insumoRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      Number(r.required.toFixed(3)),
+      r.inStock !== null ? Number(r.inStock.toFixed(3)) : '',
+      Number(r.toBuy.toFixed(3)),
+      Number(r.unitCost.toFixed(2)),
+      Math.round(r.subtotal),
+    ]),
+    ['', '', '', '', '', '', 'Subtotal insumos', Math.round(computedPo.subtotalInsumos)],
+    [],
+    ['2. EMPAQUE'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/u)', 'Subtotal ($)'],
+    ...computedPo.empaqueRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      Number(r.required.toFixed(2)),
+      r.inStock !== null ? Number(r.inStock.toFixed(2)) : '',
+      Number(r.toBuy.toFixed(2)),
+      Number(r.unitCost.toFixed(2)),
+      Math.round(r.subtotal),
+    ]),
+    ['', '', '', '', '', '', 'Subtotal empaque', Math.round(computedPo.subtotalEmpaque)],
+    [],
+    ['TOTAL ESTIMADO DE LA COMPRA', '', '', '', '', '', '', Math.round(computedPo.totalEstimated)],
+    [],
+    ['Observaciones', po.observations],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Orden de Compra');
+  const tag = (po.poNumber || meta.orderNumber).replace(/[^A-Za-z0-9\-]/g, '');
+  XLSX.writeFile(wb, `Orden_Compra_${tag}_${fmtNum(meta.targetLiters, 0)}L.xlsx`);
+}
+
+export function exportPurchaseOrderPdf(
+  workbook: ProductionOrderWorkbook,
+  order: ComputedProductionOrder,
+  computedPo: ComputedPurchaseOrder,
+  workshopName: string
+): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const { meta } = workbook;
+  const po = workbook.purchaseOrder || DEFAULT_PURCHASE_ORDER;
+
+  doc.setFillColor(15, 76, 92);
+  doc.rect(0, 0, 210, 22, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16);
+  doc.text('ORDEN DE COMPRA', 14, 11);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text(`${meta.product} · ${workshopName}`, 14, 17);
+
+  autoTable(doc, {
+    startY: 26,
+    body: [
+      ['N° Orden compra', po.poNumber || '—', 'Fecha', po.date || '—'],
+      ['Proveedor', po.supplier || '—', 'NIT / Teléfono', po.nitPhone || '—'],
+      ['Fecha entrega req.', po.requiredDeliveryDate || '—', 'Cond. de pago', po.paymentTerms || '—'],
+      ['Orden producción', meta.orderNumber, 'Lote', meta.lotCode],
+      ['Litros a producir', `${fmtNum(meta.targetLiters, 1)} L`, 'Aceite base', order.selectedOil.name],
+    ],
+    theme: 'grid',
+    styles: { fontSize: 8.2, cellPadding: 2 },
+    columnStyles: {
+      0: { fillColor: [230, 240, 242], fontStyle: 'bold', cellWidth: 34 },
+      2: { fillColor: [230, 240, 242], fontStyle: 'bold', cellWidth: 32 },
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  let y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 60) + 5;
+
+  autoTable(doc, {
+    startY: y,
+    head: [['#', '1. INSUMOS', 'Unid.', 'Req.', 'Exist.', 'A comprar', '$/kg', 'Subtotal ($)']],
+    body: computedPo.insumoRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      fmtNum(r.required, 3),
+      r.inStock !== null ? fmtNum(r.inStock, 3) : '',
+      fmtNum(r.toBuy, 3),
+      fmtMoney(r.unitCost),
+      fmtMoneyRound(r.subtotal),
+    ]),
+    foot: [['', '', '', '', '', '', 'Subtotal insumos', fmtMoneyRound(computedPo.subtotalInsumos)]],
+    theme: 'grid',
+    headStyles: { fillColor: [15, 76, 92], fontSize: 7.8 },
+    bodyStyles: { fontSize: 7.7 },
+    footStyles: { fillColor: [230, 240, 242], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 8 },
+      2: { halign: 'center', cellWidth: 11 },
+      3: { halign: 'right', cellWidth: 15 },
+      4: { halign: 'right', cellWidth: 15 },
+      5: { halign: 'right', cellWidth: 16 },
+      6: { halign: 'right', cellWidth: 21 },
+      7: { halign: 'right', cellWidth: 22 },
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 60) + 5;
+
+  autoTable(doc, {
+    startY: y,
+    head: [['#', '2. EMPAQUE', 'Unid.', 'Req.', 'Exist.', 'A comprar', '$/u', 'Subtotal ($)']],
+    body: computedPo.empaqueRows.map((r) => [
+      r.num,
+      r.description,
+      r.unit,
+      fmtNum(r.required, 0),
+      r.inStock !== null ? fmtNum(r.inStock, 0) : '',
+      fmtNum(r.toBuy, 0),
+      r.unitCost > 0 ? fmtMoney(r.unitCost) : '—',
+      r.subtotal > 0 ? fmtMoneyRound(r.subtotal) : '—',
+    ]),
+    foot: [['', '', '', '', '', '', 'Subtotal empaque', fmtMoneyRound(computedPo.subtotalEmpaque)]],
+    theme: 'grid',
+    headStyles: { fillColor: [15, 76, 92], fontSize: 7.8 },
+    bodyStyles: { fontSize: 7.8 },
+    footStyles: { fillColor: [230, 240, 242], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 8 },
+      2: { halign: 'center', cellWidth: 11 },
+      3: { halign: 'right', cellWidth: 15 },
+      4: { halign: 'right', cellWidth: 15 },
+      5: { halign: 'right', cellWidth: 16 },
+      6: { halign: 'right', cellWidth: 21 },
+      7: { halign: 'right', cellWidth: 22 },
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 35) + 5;
+
+  autoTable(doc, {
+    startY: y,
+    body: [['TOTAL ESTIMADO DE LA COMPRA', fmtMoneyRound(computedPo.totalEstimated)]],
+    theme: 'plain',
+    styles: { fillColor: [15, 76, 92], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 10.5, cellPadding: 3 },
+    columnStyles: { 1: { halign: 'right', cellWidth: 42 } },
+    margin: { left: 14, right: 14 },
+  });
+
+  y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 12) + 5;
+  doc.setFontSize(8.2);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(17, 24, 39);
+  doc.text('Observaciones:', 14, y);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(55, 65, 81);
+  doc.text(po.observations || '—', 14, y + 5, { maxWidth: 182 });
+
+  const tag = (po.poNumber || meta.orderNumber).replace(/[^A-Za-z0-9\-]/g, '');
+  doc.save(`Orden_Compra_${tag}_${fmtNum(meta.targetLiters, 0)}L.pdf`);
 }
 
 export function exportFullOrderPdf(
@@ -729,6 +1459,115 @@ export function exportFullOrderPdf(
   );
 
   doc.save(`Orden_${meta.orderNumber.replace(/[^A-Za-z0-9\-]/g, '')}_${fmtNum(meta.targetLiters, 0)}L.pdf`);
+}
+
+export function exportProcessExcel(
+  workbook: ProductionOrderWorkbook,
+  processLog: ProcessLogData,
+  workshopName: string
+): void {
+  const wb = XLSX.utils.book_new();
+  const { meta } = workbook;
+  const rows: (string | number)[][] = [
+    ['Proceso y control de calidad'],
+    [`${meta.product} · ${workshopName}`],
+    [processLog.safetyNote],
+    ['Orden de producción', meta.orderNumber, 'Lote', meta.lotCode, 'Litros', `${fmtNum(meta.targetLiters, 1)} L`],
+    [],
+    ['N.º', 'Paso', 'Hora', 'Temperatura (°C)', 'Responsable', 'OK / Observaciones', 'Hecho'],
+    ...processLog.steps.map((s) => [s.num, s.step, s.time, s.tempC, s.responsible, s.okObs, s.done ? 'Sí' : 'No']),
+    [],
+    ['N.º', 'Parámetro de calidad', 'Rango objetivo', 'Valor medido', 'Responsable', 'Cumple (Sí/No)'],
+    ...processLog.qualityParams.map((q) => [q.num, q.parameter, q.targetRange, q.measuredValue, q.responsible, q.complies]),
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 6 }, { wch: 58 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 8 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Proceso y Calidad');
+  const tag = meta.orderNumber.replace(/[^A-Za-z0-9\-]/g, '');
+  XLSX.writeFile(wb, `Proceso_Calidad_${tag}_${fmtNum(meta.targetLiters, 0)}L.xlsx`);
+}
+
+export function exportProcessPdf(
+  workbook: ProductionOrderWorkbook,
+  processLog: ProcessLogData,
+  workshopName: string
+): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const { meta } = workbook;
+
+  doc.setFillColor(15, 76, 92);
+  doc.rect(0, 0, 210, 22, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text('Proceso y control de calidad', 14, 10);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.8);
+  doc.text(
+    `${meta.product} · OP: ${meta.orderNumber} · Lote: ${meta.lotCode} · ${fmtNum(meta.targetLiters, 1)} L · ${workshopName}`,
+    14,
+    17
+  );
+
+  doc.setFontSize(7.5);
+  doc.setTextColor(153, 27, 27);
+  doc.setFont('helvetica', 'bold');
+  doc.text(processLog.safetyNote, 14, 27, { maxWidth: 182 });
+
+  autoTable(doc, {
+    startY: 36,
+    head: [['N.º', 'Paso', 'Hora', 'Temp. (°C)', 'Resp.', 'OK / Observaciones']],
+    body: processLog.steps.map((s) => [
+      String(s.num),
+      s.step,
+      s.time,
+      s.tempC,
+      s.responsible,
+      s.okObs || (s.done ? 'OK' : ''),
+    ]),
+    theme: 'grid',
+    headStyles: { fillColor: [15, 76, 92], fontSize: 7.5 },
+    bodyStyles: { fontSize: 7.2, cellPadding: 1.8 },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 8 },
+      1: { cellWidth: 80 },
+      2: { halign: 'center', cellWidth: 15 },
+      3: { halign: 'center', cellWidth: 18 },
+      4: { cellWidth: 23 },
+      5: { cellWidth: 38 },
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  const y = ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 150) + 6;
+
+  autoTable(doc, {
+    startY: y,
+    head: [['N.º', 'Parámetro de calidad', 'Rango objetivo', 'Valor medido', 'Resp.', 'Cumple']],
+    body: processLog.qualityParams.map((q) => [
+      String(q.num),
+      q.parameter,
+      q.targetRange,
+      q.measuredValue,
+      q.responsible,
+      q.complies,
+    ]),
+    theme: 'grid',
+    headStyles: { fillColor: [15, 76, 92], fontSize: 7.5 },
+    bodyStyles: { fontSize: 7.4, cellPadding: 1.8 },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 8 },
+      1: { cellWidth: 46 },
+      2: { cellWidth: 44 },
+      3: { cellWidth: 28 },
+      4: { cellWidth: 30 },
+      5: { halign: 'center', cellWidth: 26 },
+    },
+    margin: { left: 14, right: 14 },
+  });
+
+  const tag = meta.orderNumber.replace(/[^A-Za-z0-9\-]/g, '');
+  doc.save(`Proceso_Calidad_${tag}_${fmtNum(meta.targetLiters, 0)}L.pdf`);
 }
 
 // Keep compatibility wrapper names

@@ -4,6 +4,7 @@ import {
   FileDown,
   FileSpreadsheet,
   Plus,
+  Printer,
   RotateCcw,
   Save,
   Trash2,
@@ -84,6 +85,9 @@ function normalizeWorkbook(
     },
     insumoRealG: { ...(saved.insumoRealG || {}) },
     packaging: saved.packaging?.length ? saved.packaging : DEFAULT_WORKBOOK.packaging,
+    ...(saved.purchaseOrder ? { purchaseOrder: saved.purchaseOrder } : {}),
+    ...(saved.processLog ? { processLog: saved.processLog } : {}),
+    ...(saved.labData ? { labData: saved.labData } : {}),
   };
 }
 
@@ -273,7 +277,7 @@ export function MasterFormulaView({
   const isScaled = Math.abs(workbook.meta.targetLiters - formula.baseLiters) > 0.001;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 print-container">
       {/* Top Workbook Header & Tabs */}
       <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
         <div className="bg-[#0F4C5C] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -290,7 +294,7 @@ export function MasterFormulaView({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
             <button
               type="button"
               onClick={handleSave}
@@ -302,16 +306,24 @@ export function MasterFormulaView({
             </button>
             <button
               type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 rounded-md whitespace-nowrap"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Imprimir
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 exportFullWorkbookExcel(formula, workbook, order, workshopName);
                 onNotify(
-                  `Excel completo (3 hojas · ${fmtNum(workbook.meta.targetLiters, 1)} L) descargado.`
+                  `Excel completo (5 hojas · ${fmtNum(workbook.meta.targetLiters, 1)} L) descargado.`
                 );
               }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 rounded-md whitespace-nowrap"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              Excel (3 hojas)
+              Excel (5 hojas)
             </button>
             <button
               type="button"
@@ -339,7 +351,7 @@ export function MasterFormulaView({
         </div>
 
         {/* Underline tab bar + legend */}
-        <div className="px-5 bg-white border-b border-[#E4E7EC] flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div className="px-5 bg-white border-b border-[#E4E7EC] flex flex-col md:flex-row md:items-center justify-between gap-2 no-print">
           <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Hojas del libro">
             {(
               [

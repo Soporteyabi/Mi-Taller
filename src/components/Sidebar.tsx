@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   BarChart3,
   BookOpen,
+  ClipboardCheck,
   FileSpreadsheet,
   FlaskConical,
   HardDrive,
@@ -9,6 +10,8 @@ import {
   Package,
   ScanBarcode,
   Settings,
+  ShoppingCart,
+  TestTube2,
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -34,6 +37,9 @@ const ALL_NAV_ITEMS: {
   stockOnly?: boolean;
 }[] = [
   { id: 'master', label: 'Fórmula maestra', icon: FlaskConical },
+  { id: 'purchase', label: 'Orden de compra', icon: ShoppingCart },
+  { id: 'process', label: 'Proceso y calidad', icon: ClipboardCheck },
+  { id: 'lab', label: 'Criterios y ensayos', icon: TestTube2 },
   { id: 'dashboard', label: 'Panel en vivo', icon: BarChart3 },
   { id: 'recipes', label: 'Fórmulas', icon: BookOpen },
   { id: 'drive', label: 'Órdenes Drive', icon: HardDrive },

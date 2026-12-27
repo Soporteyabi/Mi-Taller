@@ -107,6 +107,9 @@ export interface WorkshopSettings {
 export type AppTab =
   | 'dashboard'
   | 'master'
+  | 'purchase'
+  | 'process'
+  | 'lab'
   | 'recipes'
   | 'inventory'
   | 'drive'

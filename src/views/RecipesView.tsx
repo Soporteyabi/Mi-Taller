@@ -5,6 +5,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Printer,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -92,14 +93,24 @@ export function RecipesView({
             className="w-full pl-9 pr-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
           />
         </div>
-        <button
-          type="button"
-          onClick={onNewRecipe}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md transition-colors whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          Nueva fórmula
-        </button>
+        <div className="flex items-center gap-2 shrink-0 no-print">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md transition-colors whitespace-nowrap"
+          >
+            <Printer className="w-4 h-4 text-[#0F4C5C]" />
+            Imprimir
+          </button>
+          <button
+            type="button"
+            onClick={onNewRecipe}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            Nueva fórmula
+          </button>
+        </div>
       </div>
 
       {/* Recipes list */}

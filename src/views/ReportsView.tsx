@@ -1,4 +1,4 @@
-import { FileDown, FileSpreadsheet } from 'lucide-react';
+import { FileDown, FileSpreadsheet, Printer } from 'lucide-react';
 import { exportManagementExcel, exportManagementPdf } from '../lib/reportExporter';
 import { formatCurrency, formatDateTime, formatNumber } from '../lib/validation';
 import {
@@ -98,14 +98,24 @@ export function ReportsView({
               Alertas de stock bajo, Fórmulas y costos, e Historial de movimientos.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleExcel}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md transition-colors whitespace-nowrap w-full sm:w-auto self-start"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Descargar Excel completo
-          </button>
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            <button
+              type="button"
+              onClick={handleExcel}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#15803D] hover:bg-[#166534] rounded-md transition-colors whitespace-nowrap w-full sm:w-auto"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Descargar Excel completo
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md transition-colors whitespace-nowrap w-full sm:w-auto"
+            >
+              <Printer className="w-4 h-4 text-[#0F4C5C]" />
+              Imprimir vista
+            </button>
+          </div>
         </div>
 
         <div className="bg-white border border-[#E4E7EC] rounded-lg p-6 flex flex-col justify-between">

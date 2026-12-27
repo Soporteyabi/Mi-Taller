@@ -9,7 +9,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { FileDown, FileSpreadsheet, Menu } from 'lucide-react';
+import { FileDown, FileSpreadsheet, Menu, Printer } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MaterialModal } from './components/MaterialModal';
@@ -22,7 +22,10 @@ import { AlertsView } from './views/AlertsView';
 import { DashboardView } from './views/DashboardView';
 import { DriveView } from './views/DriveView';
 import { InventoryView } from './views/InventoryView';
+import { LabGuideView } from './views/LabGuideView';
 import { MasterFormulaView } from './views/MasterFormulaView';
+import { ProcessView } from './views/ProcessView';
+import { PurchaseOrderView } from './views/PurchaseOrderView';
 import { RecipesView } from './views/RecipesView';
 import { ReportsView } from './views/ReportsView';
 import { ScannerView } from './views/ScannerView';
@@ -55,6 +58,9 @@ import type {
 const PAGE_TITLES: Record<AppTab, string> = {
   dashboard: 'Panel en vivo',
   master: 'Fórmula maestra',
+  purchase: 'Orden de compra',
+  process: 'Proceso y control de calidad',
+  lab: 'Criterios, ensayos, mediciones y guía',
   inventory: 'Control de inventarios',
   recipes: 'Fórmulas de producción',
   drive: 'Órdenes en Google Drive',
@@ -251,6 +257,9 @@ function WorkshopApp() {
             insumoCostsPerKg: data.insumoCostsPerKg,
             insumoRealG: data.insumoRealG,
             packaging: data.packaging,
+            purchaseOrder: data.purchaseOrder,
+            processLog: data.processLog,
+            labData: data.labData,
           } as ProductionOrderWorkbook);
         }
       },
@@ -408,6 +417,15 @@ function WorkshopApp() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => window.print()}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              title="Imprimir el documento actual"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#0F4C5C]" />
+              Imprimir
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 exportManagementExcel(reportPayload);
                 showToast('Excel gerencial descargado.');
@@ -444,6 +462,29 @@ function WorkshopApp() {
             </div>
           ) : activeTab === 'master' ? (
             <MasterFormulaView
+              uid={user.uid}
+              workshopName={settings.workshopName || 'Mi Taller'}
+              savedFormula={savedMasterFormula}
+              savedWorkbook={savedWorkbook}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'purchase' ? (
+            <PurchaseOrderView
+              uid={user.uid}
+              workshopName={settings.workshopName || 'Mi Taller'}
+              savedFormula={savedMasterFormula}
+              savedWorkbook={savedWorkbook}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'process' ? (
+            <ProcessView
+              uid={user.uid}
+              workshopName={settings.workshopName || 'Mi Taller'}
+              savedWorkbook={savedWorkbook}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'lab' ? (
+            <LabGuideView
               uid={user.uid}
               workshopName={settings.workshopName || 'Mi Taller'}
               savedFormula={savedMasterFormula}

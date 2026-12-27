@@ -198,6 +198,46 @@ service cloud.firestore {
         && meta.selectedOilId is string && meta.selectedOilId.size() >= 1 && meta.selectedOilId.size() <= 40;
     }
 
+    function isValidPurchaseOrder(po) {
+      return po is map
+        && po.keys().hasOnly([
+          'poNumber', 'date', 'supplier', 'nitPhone',
+          'requiredDeliveryDate', 'paymentTerms', 'observations',
+          'insumoStockKg', 'insumoUnitCostOverride',
+          'packagingStock', 'packagingUnitCostOverride', 'extraItems'
+        ])
+        && (!('poNumber' in po) || (po.poNumber is string && po.poNumber.size() <= 40))
+        && (!('date' in po) || (po.date is string && po.date.size() <= 20))
+        && (!('supplier' in po) || (po.supplier is string && po.supplier.size() <= 140))
+        && (!('nitPhone' in po) || (po.nitPhone is string && po.nitPhone.size() <= 80))
+        && (!('requiredDeliveryDate' in po) || (po.requiredDeliveryDate is string && po.requiredDeliveryDate.size() <= 20))
+        && (!('paymentTerms' in po) || (po.paymentTerms is string && po.paymentTerms.size() <= 120))
+        && (!('observations' in po) || (po.observations is string && po.observations.size() <= 1200))
+        && (!('insumoStockKg' in po) || (po.insumoStockKg is map && po.insumoStockKg.size() <= 40))
+        && (!('insumoUnitCostOverride' in po) || (po.insumoUnitCostOverride is map && po.insumoUnitCostOverride.size() <= 40))
+        && (!('packagingStock' in po) || (po.packagingStock is map && po.packagingStock.size() <= 20))
+        && (!('packagingUnitCostOverride' in po) || (po.packagingUnitCostOverride is map && po.packagingUnitCostOverride.size() <= 20))
+        && (!('extraItems' in po) || (po.extraItems is list && po.extraItems.size() <= 30 && (po.extraItems.size() == 0 || po.extraItems[0] is map)));
+    }
+
+    function isValidProcessLog(pl) {
+      return pl is map
+        && pl.keys().hasOnly(['safetyNote', 'steps', 'qualityParams'])
+        && (!('safetyNote' in pl) || (pl.safetyNote is string && pl.safetyNote.size() <= 800))
+        && (!('steps' in pl) || (pl.steps is list && pl.steps.size() <= 40 && (pl.steps.size() == 0 || pl.steps[0] is map)))
+        && (!('qualityParams' in pl) || (pl.qualityParams is list && pl.qualityParams.size() <= 30 && (pl.qualityParams.size() == 0 || pl.qualityParams[0] is map)));
+    }
+
+    function isValidLabData(ld) {
+      return ld is map
+        && ld.keys().hasOnly(['criteria', 'trialOilMassG', 'trials', 'measurements', 'washingGuide'])
+        && (!('trialOilMassG' in ld) || (ld.trialOilMassG is number && ld.trialOilMassG > 0 && ld.trialOilMassG <= 100000))
+        && (!('criteria' in ld) || (ld.criteria is list && ld.criteria.size() <= 40 && (ld.criteria.size() == 0 || ld.criteria[0] is map)))
+        && (!('trials' in ld) || (ld.trials is list && ld.trials.size() <= 40 && (ld.trials.size() == 0 || ld.trials[0] is map)))
+        && (!('measurements' in ld) || (ld.measurements is list && ld.measurements.size() <= 40 && (ld.measurements.size() == 0 || ld.measurements[0] is map)))
+        && (!('washingGuide' in ld) || ld.washingGuide is map);
+    }
+
     function isValidProductionOrder(data) {
       return data.keys().hasAll([
           'ownerId', 'castorCostPerKg', 'oils', 'meta',
@@ -205,7 +245,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'castorCostPerKg', 'oils', 'meta',
-          'insumoCostsPerKg', 'insumoRealG', 'packaging', 'updatedAt'
+          'insumoCostsPerKg', 'insumoRealG', 'packaging', 'purchaseOrder', 'processLog', 'labData', 'updatedAt'
         ])
         && data.ownerId is string
         && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
@@ -220,6 +260,9 @@ service cloud.firestore {
         && data.insumoRealG is map && data.insumoRealG.size() <= 40
         && data.packaging is list && data.packaging.size() <= 20
         && (data.packaging.size() == 0 || data.packaging[0] is map)
+        && (!('purchaseOrder' in data) || isValidPurchaseOrder(data.purchaseOrder))
+        && (!('processLog' in data) || isValidProcessLog(data.processLog))
+        && (!('labData' in data) || isValidLabData(data.labData))
         && data.updatedAt is timestamp;
     }
 
@@ -416,7 +459,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'castorCostPerKg', 'oils', 'meta', 'insumoCostsPerKg',
-          'insumoRealG', 'packaging', 'updatedAt'
+          'insumoRealG', 'packaging', 'purchaseOrder', 'processLog', 'labData', 'updatedAt'
         ]);
       allow delete: if isVerified()
         && isValidId(orderId)

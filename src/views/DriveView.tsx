@@ -7,6 +7,7 @@ import {
   Folder,
   FolderOpen,
   HardDrive,
+  Printer,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -499,17 +500,27 @@ export function DriveView({
                     {selectedFile.name}
                   </h2>
                 </div>
-                {selectedFile.webViewLink && (
-                  <a
-                    href={selectedFile.webViewLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md whitespace-nowrap shrink-0"
+                <div className="flex items-center gap-2 shrink-0 no-print">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Abrir en Drive
-                  </a>
-                )}
+                    <Printer className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                    Imprimir
+                  </button>
+                  {selectedFile.webViewLink && (
+                    <a
+                      href={selectedFile.webViewLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md whitespace-nowrap"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Abrir en Drive
+                    </a>
+                  )}
+                </div>
               </div>
 
               {loadingPreview ? (

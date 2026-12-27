@@ -161,6 +161,18 @@
         "insumoCostsPerKg": { "type": "object", "description": "Mapa de costos unitarios $/kg por clave de insumo (máx 40)." },
         "insumoRealG": { "type": "object", "description": "Mapa de pesos reales medidos en gramos por clave de insumo (máx 40)." },
         "packaging": { "type": "array", "description": "Lista acotada (0 a 20) de partidas de empaque, mano de obra y CIF." },
+        "purchaseOrder": {
+          "type": "object",
+          "description": "Datos editables opcionales de la orden de compra vinculada (proveedor, existencias, overrides de costos y renglones extra)."
+        },
+        "processLog": {
+          "type": "object",
+          "description": "Registro editable opcional de pasos del proceso y parámetros de control de calidad."
+        },
+        "labData": {
+          "type": "object",
+          "description": "Datos editables opcionales de criterios de aceptación, plan de ensayos, mediciones y guía de lavado."
+        },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "castorCostPerKg", "oils", "meta", "insumoCostsPerKg", "insumoRealG", "packaging", "updatedAt"]
