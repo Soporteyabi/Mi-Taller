@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   FileDown,
@@ -119,6 +119,16 @@ function generateLotCode(dateStr: string, orderNumber: string): string {
   return `L-${yy}${mm}-${seq}`;
 }
 
+function incrementOrderNumber(current: string): string {
+  const trimmed = current.trim();
+  const match = trimmed.match(/^(.*?)(\d+)\s*$/);
+  if (!match) return 'N°0001';
+  const prefix = match[1] || 'N°';
+  const digits = match[2];
+  const next = parseInt(digits, 10) + 1;
+  return `${prefix}${String(next).padStart(digits.length, '0')}`;
+}
+
 export function MasterFormulaView({
   uid,
   workshopName,
@@ -135,18 +145,131 @@ export function MasterFormulaView({
   );
   const [saving, setSaving] = useState(false);
   const [customLiters, setCustomLiters] = useState<string>('10');
+  const dirtyWorkbookRef = useRef(false);
+  const dirtyFormulaRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(false);
+
+  const scheduleAutoSave = (
+    nextFormula: Omit<MasterFormulaData, 'id' | 'ownerId'>,
+    nextWorkbook: ProductionOrderWorkbook,
+    syncFormula: boolean,
+    syncWorkbook: boolean
+  ) => {
+    if (syncFormula) dirtyFormulaRef.current = true;
+    if (syncWorkbook) dirtyWorkbookRef.current = true;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(async () => {
+      const doFormula = dirtyFormulaRef.current;
+      const doWorkbook = dirtyWorkbookRef.current;
+      if (!doFormula && !doWorkbook) return;
+      try {
+        const oil =
+          nextWorkbook.oils.find((o) => o.id === nextWorkbook.meta.selectedOilId) ||
+          nextWorkbook.oils[0];
+        const tasks: Promise<void>[] = [];
+        if (doFormula) {
+          tasks.push(
+            saveMasterFormula(uid, {
+              id: savedFormula?.id || DEFAULT_FORMULA_ID,
+              ...nextFormula,
+              ...(oil
+                ? {
+                    baseOilName: oil.name,
+                    baseOilSap: oil.sap,
+                    baseOilNote: oil.note,
+                  }
+                : {}),
+            })
+          );
+        }
+        if (doWorkbook) {
+          tasks.push(saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, nextWorkbook));
+        }
+        await Promise.all(tasks);
+        if (doFormula) dirtyFormulaRef.current = false;
+        if (doWorkbook) dirtyWorkbookRef.current = false;
+      } catch {
+        // Keep dirty flags true so edits aren't overwritten by snapshots; user can click Guardar.
+      }
+    }, 650);
+  };
 
   useEffect(() => {
-    if (savedFormula) {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (dirtyFormulaRef.current || dirtyWorkbookRef.current) {
+        const nextWorkbook = latestWorkbookRef.current;
+        const nextFormula = latestFormulaRef.current;
+        const oil =
+          nextWorkbook.oils.find((o) => o.id === nextWorkbook.meta.selectedOilId) ||
+          nextWorkbook.oils[0];
+        if (dirtyFormulaRef.current) {
+          void saveMasterFormula(uid, {
+            id: savedFormula?.id || DEFAULT_FORMULA_ID,
+            ...nextFormula,
+            ...(oil
+              ? {
+                  baseOilName: oil.name,
+                  baseOilSap: oil.sap,
+                  baseOilNote: oil.note,
+                }
+              : {}),
+          });
+        }
+        if (dirtyWorkbookRef.current) {
+          void saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, nextWorkbook);
+        }
+      }
+    };
+  }, [uid, savedFormula?.id]);
+
+  useEffect(() => {
+    if (savedFormula && !dirtyFormulaRef.current) {
       setFormula(extractFormula(savedFormula));
     }
   }, [savedFormula]);
 
   useEffect(() => {
-    if (savedWorkbook) {
+    if (savedWorkbook && !dirtyWorkbookRef.current) {
       setWorkbook(normalizeWorkbook(savedWorkbook));
     }
   }, [savedWorkbook]);
+
+  // Persist user edits automatically so cost values and fields never revert
+  const latestFormulaRef = useRef(formula);
+  const latestWorkbookRef = useRef(workbook);
+  latestFormulaRef.current = formula;
+  latestWorkbookRef.current = workbook;
+
+  const commitWorkbook = (
+    updater: (prev: ProductionOrderWorkbook) => ProductionOrderWorkbook
+  ) => {
+    setWorkbook((prev) => {
+      const next = updater(prev);
+      scheduleAutoSave(latestFormulaRef.current, next, false, true);
+      return next;
+    });
+  };
+
+  const commitFormula = (
+    updater: (
+      prev: Omit<MasterFormulaData, 'id' | 'ownerId'>
+    ) => Omit<MasterFormulaData, 'id' | 'ownerId'>
+  ) => {
+    setFormula((prev) => {
+      const next = updater(prev);
+      scheduleAutoSave(next, latestWorkbookRef.current, true, false);
+      return next;
+    });
+  };
 
   const order = useMemo(
     () => computeProductionOrder(formula, workbook),
@@ -159,10 +282,24 @@ export function MasterFormulaView({
     key: K,
     value: ProductionOrderMeta[K]
   ) => {
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       meta: { ...prev.meta, [key]: value },
     }));
+  };
+
+  const handleAutoOrder = () => {
+    const nextOrder = incrementOrderNumber(workbook.meta.orderNumber);
+    const nextLot = generateLotCode(workbook.meta.date, nextOrder);
+    commitWorkbook((prev) => ({
+      ...prev,
+      meta: {
+        ...prev.meta,
+        orderNumber: nextOrder,
+        lotCode: nextLot,
+      },
+    }));
+    onNotify(`Orden generada: ${nextOrder} · Lote: ${nextLot}`);
   };
 
   const handleAutoLot = () => {
@@ -178,11 +315,11 @@ export function MasterFormulaView({
   const selectBaseOil = (oilId: string) => {
     const oil = workbook.oils.find((o) => o.id === oilId);
     if (!oil) return;
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       meta: { ...prev.meta, selectedOilId: oil.id },
     }));
-    setFormula((prev) => ({
+    commitFormula((prev) => ({
       ...prev,
       baseOilName: oil.name,
       baseOilSap: oil.sap,
@@ -191,12 +328,12 @@ export function MasterFormulaView({
   };
 
   const updateOil = (oilId: string, patch: Partial<AllowedOil>) => {
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       oils: prev.oils.map((o) => (o.id === oilId ? { ...o, ...patch } : o)),
     }));
     if (oilId === workbook.meta.selectedOilId) {
-      setFormula((prev) => ({
+      commitFormula((prev) => ({
         ...prev,
         ...(patch.name !== undefined ? { baseOilName: patch.name } : {}),
         ...(patch.sap !== undefined ? { baseOilSap: patch.sap } : {}),
@@ -207,7 +344,7 @@ export function MasterFormulaView({
 
   const updateInsumoCost = (key: string, raw: string) => {
     const n = Number(raw);
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       insumoCostsPerKg: {
         ...prev.insumoCostsPerKg,
@@ -218,7 +355,7 @@ export function MasterFormulaView({
 
   const updateInsumoReal = (key: string, raw: string) => {
     const parsed = parseOptionalNumber(raw);
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       insumoRealG: {
         ...prev.insumoRealG,
@@ -228,7 +365,7 @@ export function MasterFormulaView({
   };
 
   const updatePackaging = (id: string, patch: Partial<PackagingItem>) => {
-    setWorkbook((prev) => ({
+    commitWorkbook((prev) => ({
       ...prev,
       packaging: prev.packaging.map((item) =>
         item.id === id ? { ...item, ...patch } : item
@@ -240,11 +377,11 @@ export function MasterFormulaView({
     key: K,
     value: (typeof formula)[K]
   ) => {
-    setFormula((prev) => ({ ...prev, [key]: value }));
+    commitFormula((prev) => ({ ...prev, [key]: value }));
   };
 
   const updateAdditive = (id: string, patch: Partial<MasterAdditive>) => {
-    setFormula((prev) => ({
+    commitFormula((prev) => ({
       ...prev,
       additives: prev.additives.map((a) => (a.id === id ? { ...a, ...patch } : a)),
     }));
@@ -252,7 +389,7 @@ export function MasterFormulaView({
 
   const addAdditive = () => {
     if (formula.additives.length >= 25) return;
-    setFormula((prev) => ({
+    commitFormula((prev) => ({
       ...prev,
       additives: [
         ...prev.additives,
@@ -268,13 +405,17 @@ export function MasterFormulaView({
   };
 
   const removeAdditive = (id: string) => {
-    setFormula((prev) => ({
+    commitFormula((prev) => ({
       ...prev,
       additives: prev.additives.filter((a) => a.id !== id),
     }));
   };
 
   const handleSave = async () => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
     setSaving(true);
     try {
       const syncedFormula = {
@@ -290,6 +431,8 @@ export function MasterFormulaView({
         }),
         saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, workbook),
       ]);
+      dirtyFormulaRef.current = false;
+      dirtyWorkbookRef.current = false;
       onNotify('Orden de producción, fórmula y aceites guardados en la nube.');
     } catch (err) {
       onNotify(
@@ -557,13 +700,22 @@ export function MasterFormulaView({
                   <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
                     N° de orden
                   </label>
-                  <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
+                  <div className="col-span-7 px-2.5 py-1.5 bg-[#FEF9C3] flex items-center gap-1.5">
                     <input
                       type="text"
                       value={workbook.meta.orderNumber}
                       onChange={(e) => updateMeta('orderNumber', e.target.value)}
-                      className="w-full bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
+                      className="w-full min-w-0 bg-transparent text-xs font-semibold text-[#1D4ED8] focus:outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={handleAutoOrder}
+                      title="Generar siguiente número de orden y actualizar el lote"
+                      className="no-print shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[#3A441E] bg-[#ECEFE6] hover:bg-[#DCE0D3] border border-[#A9AD9D] rounded transition-colors"
+                    >
+                      <RefreshCw className="w-2.5 h-2.5" />
+                      Auto
+                    </button>
                   </div>
                 </div>
                 <div className="grid grid-cols-12 items-center">
@@ -817,7 +969,7 @@ export function MasterFormulaView({
                                 pendingCost: false,
                               });
                             } else if (row.key === 'castorOil') {
-                              setWorkbook((prev) => ({
+                              commitWorkbook((prev) => ({
                                 ...prev,
                                 castorCostPerKg: safeVal,
                               }));
@@ -1433,7 +1585,7 @@ export function MasterFormulaView({
                     highlight: true,
                   },
                   {
-                    label: 'Agua destilada para la lejía',
+                    label: 'Agua potable para la lejía',
                     val: `${fmtNum(calc.waterLyeG, 0)} g`,
                     bold: true,
                     highlight: true,
@@ -1751,7 +1903,7 @@ export function MasterFormulaView({
                         min="0"
                         value={workbook.castorCostPerKg}
                         onChange={(e) =>
-                          setWorkbook((prev) => ({
+                          commitWorkbook((prev) => ({
                             ...prev,
                             castorCostPerKg: Math.max(0, Number(e.target.value) || 0),
                           }))

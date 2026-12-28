@@ -285,7 +285,7 @@ export const DEFAULT_PROCESS_LOG: ProcessLogData = {
     {
       id: 'p2',
       num: 2,
-      step: 'Pesar KOH (anotar lote y pureza: 98 %) y agua destilada',
+      step: 'Pesar KOH (anotar lote y pureza: 98 %) y agua potable',
       time: '',
       tempC: '',
       responsible: '',
@@ -732,7 +732,7 @@ export function computeProductionOrder(
       true
     ),
     mkRow('koh', 'KOH comercial (potasa cáustica)', calc.kohCommercialG, DEFAULT_INSUMO_COSTS_PER_KG.koh, ''),
-    mkRow('waterLye', 'Agua destilada (lejía)', calc.waterLyeG, DEFAULT_INSUMO_COSTS_PER_KG.waterLye, ''),
+    mkRow('waterLye', 'Agua potable (lejía)', calc.waterLyeG, DEFAULT_INSUMO_COSTS_PER_KG.waterLye, ''),
     mkRow('ethanol', 'Alcohol etanol 96 %', calc.ethanol96G, DEFAULT_INSUMO_COSTS_PER_KG.ethanol, 'Se retira antes de diluir.'),
     mkRow('waterDilution', 'Agua de dilución', calc.initialDilutionWaterG, DEFAULT_INSUMO_COSTS_PER_KG.waterDilution, ''),
     mkRow('waterAdditional', 'Agua adicional', calc.additionalWaterG, DEFAULT_INSUMO_COSTS_PER_KG.waterAdditional, ''),
@@ -917,7 +917,7 @@ export function computePurchaseOrder(
     buildInsumoRow(
       'waterCombined',
       '4',
-      'Agua destilada (lejía, dilución y adicional)',
+      'Agua potable (lejía, dilución y adicional)',
       combinedWaterG,
       combinedWaterCost
     ),
@@ -1121,7 +1121,7 @@ export function exportFullWorkbookExcel(
     [],
     ['Cálculo del lote', 'Valor', 'Unidad'],
     ['KOH comercial a pesar', Math.round(c.kohCommercialG), 'g'],
-    ['Agua destilada lejía', Math.round(c.waterLyeG), 'g'],
+    ['Agua potable lejía', Math.round(c.waterLyeG), 'g'],
     ['Alcohol etanol 96%', Math.round(c.ethanol96G), 'g'],
     ['Alcohol etanol 96%', Math.round(c.ethanol96ML), 'mL'],
     ['Si usas alcohol 70% (aprox.)', Math.round(c.ethanol70ML), 'mL'],
