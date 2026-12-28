@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore';
 
-export type UnitType = 'kg' | 'g' | 'L' | 'mL' | 'pz' | 'm' | 'caja';
+export type UnitType = 'kg' | 'g' | 'oz' | 'L' | 'mL' | 'Und' | 'pz' | 'm' | 'caja';
 
 export type MaterialCategory =
   | 'Materia Prima'
@@ -170,7 +170,7 @@ export const MATERIAL_CATEGORIES: MaterialCategory[] = [
   'Repuesto',
 ];
 
-export const UNITS: UnitType[] = ['kg', 'g', 'L', 'mL', 'pz', 'm', 'caja'];
+export const UNITS: UnitType[] = ['kg', 'g', 'oz', 'L', 'mL', 'Und', 'pz', 'm', 'caja'];
 
 export const CURRENCIES: { code: CurrencyCode; label: string }[] = [
   { code: 'MXN', label: 'MXN ($)' },

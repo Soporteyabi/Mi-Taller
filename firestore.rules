@@ -34,7 +34,7 @@ service cloud.firestore {
     }
 
     function isValidUnit(unit) {
-      return unit in ['kg', 'g', 'L', 'mL', 'pz', 'm', 'caja'];
+      return unit in ['kg', 'g', 'oz', 'L', 'mL', 'Und', 'pz', 'm', 'caja'];
     }
 
     function isValidCategory(category) {

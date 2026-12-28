@@ -91,14 +91,23 @@ function normalizeUnit(raw: string, section: 'insumos' | 'empaque'): UnitType {
   const clean = raw.trim().toLowerCase();
   if (clean === 'kg') return 'kg';
   if (clean === 'g') return 'g';
+  if (clean === 'oz' || clean === 'onza' || clean === 'onzas') return 'oz';
   if (clean === 'l' || clean === 'lt' || clean === 'litro' || clean === 'litros') return 'L';
   if (clean === 'ml') return 'mL';
-  if (clean === 'u' || clean === 'un' || clean === 'ud' || clean === 'pz' || clean === 'pza') {
-    return 'pz';
+  if (
+    clean === 'u' ||
+    clean === 'un' ||
+    clean === 'ud' ||
+    clean === 'und' ||
+    clean === 'unidad' ||
+    clean === 'unidades'
+  ) {
+    return 'Und';
   }
+  if (clean === 'pz' || clean === 'pza') return 'pz';
   if (clean === 'm') return 'm';
   if (clean === 'caja') return 'caja';
-  return section === 'empaque' ? 'pz' : 'kg';
+  return section === 'empaque' ? 'Und' : 'kg';
 }
 
 function todayIso(): string {
