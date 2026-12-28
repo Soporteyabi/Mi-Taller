@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FileDown,
   FileSpreadsheet,
@@ -106,6 +107,15 @@ export function OrderHistoryView({
   const [selected, setSelected] = useState<OrderHistoryEntry | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -429,36 +439,44 @@ export function OrderHistoryView({
       )}
 
       {/* Detail Modal */}
-      {selected && selectedData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="biorg-fade-in fixed inset-0 bg-[#092A58]/45 backdrop-blur-[3px]"
-            onClick={() => setSelected(null)}
-            aria-hidden="true"
-          />
-          <div className="mt-modal-in relative z-10 w-full max-w-3xl max-h-[88vh] bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-2xl flex flex-col">
-            <div className="bg-gradient-to-r from-[#092A58] to-[#087BFF] text-white px-5 py-3.5 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="font-display text-sm sm:text-base font-bold truncate">
-                  {selected.orderNumber} · {selected.product}
-                </h3>
-                <p className="text-[11px] text-white/80 font-mono tabular-nums mt-0.5">
-                  Lote {selected.lotCode || '—'} · {selected.date || '—'} · Resp.{' '}
-                  {selected.responsible || '—'} · Se borra el{' '}
-                  {formatDateShort(selected.expiresAt ? selected.expiresAt.toDate() : null)}
-                </p>
+      {selected &&
+        selectedData &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div
+              className="biorg-fade-in fixed inset-0 bg-[#092A58]/50 backdrop-blur-[3px]"
+              onClick={() => setSelected(null)}
+              aria-hidden="true"
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Detalle orden ${selected.orderNumber}`}
+              className="mt-modal-in relative z-10 w-full max-w-3xl max-h-[88vh] bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            >
+              <div className="shrink-0 bg-gradient-to-r from-[#092A58] to-[#087BFF] text-white px-5 py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm sm:text-base font-bold truncate">
+                    {selected.orderNumber} · {selected.product}
+                  </h3>
+                  <p className="text-[11px] text-white/80 font-mono tabular-nums mt-0.5 truncate">
+                    Lote {selected.lotCode || '—'} · {selected.date || '—'} · Resp.{' '}
+                    {selected.responsible || '—'} · Se borra el{' '}
+                    {formatDateShort(selected.expiresAt ? selected.expiresAt.toDate() : null)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="shrink-0 p-2 text-white bg-white/15 hover:bg-white/25 rounded-lg transition-colors"
+                  title="Cerrar"
+                  aria-label="Cerrar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="p-1.5 text-white/80 hover:text-white rounded"
-                aria-label="Cerrar"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="flex-1 min-h-0 p-5 overflow-y-auto space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs border-b border-[#DCE6F3] pb-4">
                 <div>
                   <div className="text-[#4E627E]">Aceite base</div>
@@ -519,7 +537,7 @@ export function OrderHistoryView({
               </div>
             </div>
 
-            <div className="px-5 py-3 bg-[#F3F7FC] border-t border-[#DCE6F3] flex flex-wrap items-center justify-between gap-2">
+            <div className="shrink-0 px-5 py-3 bg-[#F3F7FC] border-t border-[#DCE6F3] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -538,19 +556,29 @@ export function OrderHistoryView({
                   PDF
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={busyId === selected.id}
-                onClick={() => handleRestore(selected)}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#092A58] hover:bg-[#0066DB] disabled:opacity-60 rounded-md"
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
-                {busyId === selected.id ? 'Cargando...' : 'Cargar en Orden activa'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="px-3.5 py-1.5 text-xs font-medium text-[#4E627E] bg-white border border-[#C2D4EA] hover:text-[#092A58] hover:bg-[#EBF3FE] rounded-md"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === selected.id}
+                  onClick={() => handleRestore(selected)}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium text-white bg-[#092A58] hover:bg-[#0066DB] disabled:opacity-60 rounded-md"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  {busyId === selected.id ? 'Cargando...' : 'Cargar en Orden activa'}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }

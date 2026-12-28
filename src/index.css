@@ -166,7 +166,7 @@
 }
 
 .biorg-enter {
-  animation: biorgEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: biorgEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .biorg-fade-in {
