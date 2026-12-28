@@ -75,30 +75,30 @@ export function AlertsView({
   return (
     <div className="space-y-6">
       {/* KPI strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 bg-white border border-[#D4D7CD] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#D4D7CD]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 bg-white border border-[#DCE6F3] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#DCE6F3]">
         <div className="p-5">
-          <div className="text-xs text-[#6B7280] mb-1.5">Materiales agotados (stock 0)</div>
+          <div className="text-xs text-[#667A96] mb-1.5">Materiales agotados (stock 0)</div>
           <div className="font-mono tabular-nums text-2xl font-semibold text-[#B91C1C]">
             {outItems.length}
           </div>
         </div>
         <div className="p-5">
-          <div className="text-xs text-[#6B7280] mb-1.5">En nivel de stock bajo</div>
+          <div className="text-xs text-[#667A96] mb-1.5">En nivel de stock bajo</div>
           <div className="font-mono tabular-nums text-2xl font-semibold text-[#B45309]">
             {lowItems.length}
           </div>
         </div>
         <div className="p-5">
-          <div className="text-xs text-[#6B7280] mb-1.5">Inversión sugerida de compra</div>
-          <div className="font-mono tabular-nums text-2xl font-semibold text-[#111827]">
+          <div className="text-xs text-[#667A96] mb-1.5">Inversión sugerida de compra</div>
+          <div className="font-mono tabular-nums text-2xl font-semibold text-[#092A58]">
             {formatCurrency(totalReorderCost, currency)}
           </div>
         </div>
       </div>
 
       {/* Filter & Export toolbar */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#F3F4F6] rounded-md w-fit">
+      <div className="bg-white border border-[#DCE6F3] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-[#EBF3FE] rounded-md w-fit">
           {(
             [
               { id: 'todas', label: `Todas (${outItems.length + lowItems.length})` },
@@ -112,8 +112,8 @@ export function AlertsView({
               onClick={() => setFilter(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                 filter === t.id
-                  ? 'bg-white text-[#111827] shadow-xs'
-                  : 'text-[#4B5563] hover:text-[#111827]'
+                  ? 'bg-white text-[#092A58] shadow-xs'
+                  : 'text-[#4E627E] hover:text-[#092A58]'
               }`}
             >
               {t.label}
@@ -124,7 +124,7 @@ export function AlertsView({
         <button
           type="button"
           onClick={handleExportPdf}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[#092A58] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
         >
           <FileDown className="w-4 h-4" />
           Exportar reposición PDF
@@ -132,21 +132,21 @@ export function AlertsView({
       </div>
 
       {/* Alerts table */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
         {visibleItems.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <CheckCircle2 className="w-8 h-8 text-[#15803D] mx-auto mb-3" />
-            <div className="font-display text-base font-semibold text-[#111827]">
+            <div className="font-display text-base font-semibold text-[#092A58]">
               Inventario sin alertas pendientes
             </div>
-            <p className="text-sm text-[#6B7280] mt-1">
+            <p className="text-sm text-[#667A96] mt-1">
               Todos los materiales cumplen con su nivel mínimo configurado.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#F9FAFB] border-b border-[#D4D7CD] text-xs text-[#4B5563]">
+              <thead className="bg-[#F3F7FC] border-b border-[#DCE6F3] text-xs text-[#4E627E]">
                 <tr>
                   <th className="text-left font-medium px-4 py-3">Prioridad</th>
                   <th className="text-left font-medium px-4 py-3">Material / SKU</th>
@@ -157,12 +157,12 @@ export function AlertsView({
                   <th className="text-right font-medium px-4 py-3">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4D7CD]">
+              <tbody className="divide-y divide-[#DCE6F3]">
                 {visibleItems.map((m) => {
                   const isOut = m.stock <= 0;
                   const suggested = Math.max(m.minStock * 2 - m.stock, m.minStock);
                   return (
-                    <tr key={m.id} className="hover:bg-[#F9FAFB]">
+                    <tr key={m.id} className="hover:bg-[#F3F7FC]">
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1 font-semibold ${
@@ -174,31 +174,31 @@ export function AlertsView({
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-[#111827]">{m.name}</div>
-                        <div className="text-xs font-mono text-[#6B7280]">{m.sku}</div>
+                        <div className="font-medium text-[#092A58]">{m.name}</div>
+                        <div className="text-xs font-mono text-[#667A96]">{m.sku}</div>
                       </td>
-                      <td className="px-4 py-3 text-xs text-[#4B5563]">
+                      <td className="px-4 py-3 text-xs text-[#4E627E]">
                         {m.supplier || 'Sin proveedor'}
                       </td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums text-xs whitespace-nowrap">
                         <span className={isOut ? 'text-[#B91C1C] font-semibold' : 'text-[#B45309] font-semibold'}>
                           {formatNumber(m.stock)}
                         </span>
-                        <span className="text-[#6B7280]">
+                        <span className="text-[#667A96]">
                           {' '}/ {formatNumber(m.minStock)} {m.unit}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-xs font-semibold text-[#111827] whitespace-nowrap">
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-xs font-semibold text-[#092A58] whitespace-nowrap">
                         {formatNumber(suggested)} {m.unit}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums text-xs text-[#374151] whitespace-nowrap">
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-xs text-[#1E3A5F] whitespace-nowrap">
                         {formatCurrency(suggested * m.unitCost, currency)}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => onAdjustStock(m, suggested)}
-                          className="px-3 py-1.5 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+                          className="px-3 py-1.5 text-xs font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
                         >
                           Registrar entrada
                         </button>

@@ -20,6 +20,9 @@ interface RecipeModalProps {
   onSuccess: (message: string) => void;
 }
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 text-sm text-[#092A58] border border-[#C2D4EA] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]';
+
 export function RecipeModal({
   uid,
   currency,
@@ -154,20 +157,20 @@ export function RecipeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-3xl bg-white border border-[#D4D7CD] rounded-lg my-8"
+        className="mt-modal-in w-full max-w-3xl bg-white border border-[#DCE6F3] rounded-2xl shadow-2xl overflow-hidden my-8"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
-          <h2 className="font-display text-base font-semibold text-[#111827]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE6F3] bg-[#F3F7FC]/70">
+          <h2 className="font-display text-base font-bold text-[#092A58]">
             {isEditing ? 'Editar fórmula de producción' : 'Nueva fórmula de producción'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-md"
+            className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg"
             aria-label="Cerrar"
           >
             <X className="w-4 h-4" />
@@ -177,7 +180,7 @@ export function RecipeModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Nombre de la fórmula *
               </label>
               <input
@@ -187,12 +190,12 @@ export function RecipeModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Recubrimiento Epóxico Blanco"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Código *
               </label>
               <input
@@ -202,12 +205,12 @@ export function RecipeModal({
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="FRM-EPX-01"
-                className="w-full px-3 py-2 text-sm font-mono uppercase border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={`${INPUT_CLASS} font-mono uppercase`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Categoría
               </label>
               <input
@@ -216,13 +219,13 @@ export function RecipeModal({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Ej. Recubrimientos"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                   Rendimiento *
                 </label>
                 <input
@@ -232,17 +235,17 @@ export function RecipeModal({
                   required
                   value={yieldQty}
                   onChange={(e) => setYieldQty(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                   Unidad
                 </label>
                 <select
                   value={yieldUnit}
                   onChange={(e) => setYieldUnit(e.target.value as UnitType)}
-                  className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className={INPUT_CLASS}
                 >
                   {UNITS.map((u) => (
                     <option key={u} value={u}>
@@ -254,7 +257,7 @@ export function RecipeModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Mano de obra / lote
               </label>
               <input
@@ -263,18 +266,18 @@ export function RecipeModal({
                 min="0"
                 value={estimatedLaborCost}
                 onChange={(e) => setEstimatedLaborCost(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={`${INPUT_CLASS} font-mono tabular-nums`}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Sumar rendimiento al producto terminado (opcional)
               </label>
               <select
                 value={outputMaterialId}
                 onChange={(e) => setOutputMaterialId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               >
                 <option value="">No vincular a un SKU de producto terminado</option>
                 {(finishedCandidates.length > 0 ? finishedCandidates : materials).map((m) => (
@@ -286,12 +289,12 @@ export function RecipeModal({
             </div>
 
             <div className="flex items-end pb-2">
-              <label className="inline-flex items-center gap-2 text-sm text-[#374151] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-sm text-[#092A58] font-medium cursor-pointer">
                 <input
                   type="checkbox"
                   checked={active}
                   onChange={(e) => setActive(e.target.checked)}
-                  className="rounded border-[#D1D5DB] text-[#1D4ED8]"
+                  className="rounded border-[#C2D4EA] text-[#087BFF] focus:ring-[#087BFF]"
                 />
                 Fórmula activa
               </label>
@@ -299,13 +302,13 @@ export function RecipeModal({
           </div>
 
           {/* Ingredients section */}
-          <div className="border-t border-[#D4D7CD] pt-4">
+          <div className="border-t border-[#DCE6F3] pt-4">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#111827]">
+                <h3 className="text-sm font-bold text-[#092A58]">
                   Ingredientes e insumos ({ingredients.length}/40)
                 </h3>
-                <p className="text-xs text-[#6B7280]">
+                <p className="text-xs text-[#4E627E]">
                   Las cantidades se descuentan automáticamente al ejecutar un lote.
                 </p>
               </div>
@@ -313,7 +316,7 @@ export function RecipeModal({
                 type="button"
                 onClick={addIngredient}
                 disabled={materials.length === 0 || ingredients.length >= 40}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#A9AD9D] bg-[#ECEFE6] hover:bg-[#DCE0D3] disabled:opacity-50 rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#087BFF] border border-[#B9D4F5] bg-[#EBF3FE] hover:bg-[#DCEBFE] disabled:opacity-50 rounded-xl whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar ingrediente
@@ -337,7 +340,7 @@ export function RecipeModal({
                       <select
                         value={ing.materialId}
                         onChange={(e) => updateIngredient(idx, { materialId: e.target.value })}
-                        className="col-span-6 px-2.5 py-2 text-xs border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                        className="col-span-6 px-2.5 py-2 text-xs text-[#092A58] border border-[#C2D4EA] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]"
                       >
                         {materials.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -355,11 +358,11 @@ export function RecipeModal({
                           onChange={(e) =>
                             updateIngredient(idx, { quantity: Number(e.target.value) })
                           }
-                          className="w-full px-2.5 py-2 text-xs font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                          className="w-full px-2.5 py-2 text-xs font-mono tabular-nums text-[#092A58] border border-[#C2D4EA] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]"
                         />
-                        <span className="text-xs text-[#6B7280] w-7 shrink-0">{ing.unit}</span>
+                        <span className="text-xs text-[#4E627E] w-7 shrink-0">{ing.unit}</span>
                       </div>
-                      <div className="col-span-2 text-right font-mono tabular-nums text-xs text-[#374151]">
+                      <div className="col-span-2 text-right font-mono tabular-nums text-xs text-[#092A58]">
                         {formatCurrency(lineCost, currency)}
                       </div>
                       <div className="col-span-1 flex justify-end">
@@ -367,7 +370,7 @@ export function RecipeModal({
                           type="button"
                           onClick={() => removeIngredient(idx)}
                           disabled={ingredients.length <= 1}
-                          className="p-1.5 text-[#6B7280] hover:text-[#B91C1C] disabled:opacity-30 rounded"
+                          className="p-1.5 text-[#667A96] hover:text-[#B91C1C] disabled:opacity-30 rounded-lg"
                           aria-label="Quitar ingrediente"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -380,22 +383,22 @@ export function RecipeModal({
             )}
 
             {/* Live costing strip */}
-            <div className="mt-4 grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
+            <div className="mt-4 grid grid-cols-3 gap-4 px-4 py-3 bg-[#F3F7FC] border border-[#DCE6F3] rounded-xl text-xs">
               <div>
-                <div className="text-[#6B7280]">Costo materiales</div>
-                <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
+                <div className="text-[#4E627E]">Costo materiales</div>
+                <div className="font-mono tabular-nums text-sm font-bold text-[#092A58] mt-0.5">
                   {formatCurrency(costs.materialsCost, currency)}
                 </div>
               </div>
               <div>
-                <div className="text-[#6B7280]">Costo total por lote</div>
-                <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
+                <div className="text-[#4E627E]">Costo total por lote</div>
+                <div className="font-mono tabular-nums text-sm font-bold text-[#092A58] mt-0.5">
                   {formatCurrency(costs.totalCost, currency)}
                 </div>
               </div>
               <div>
-                <div className="text-[#6B7280]">Costo unitario ({yieldUnit})</div>
-                <div className="font-mono tabular-nums text-sm font-semibold text-[#1D4ED8] mt-0.5">
+                <div className="text-[#4E627E]">Costo unitario ({yieldUnit})</div>
+                <div className="font-mono tabular-nums text-sm font-bold text-[#087BFF] mt-0.5">
                   {formatCurrency(costs.costPerUnit, currency)}
                 </div>
               </div>
@@ -403,7 +406,7 @@ export function RecipeModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
               Instrucciones / procedimiento
             </label>
             <textarea
@@ -412,24 +415,24 @@ export function RecipeModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Pasos de mezclado, temperaturas, tiempos de curado o envasado..."
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+              className={INPUT_CLASS}
             />
           </div>
 
           {error && <p className="text-xs text-[#B91C1C] font-medium">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4D7CD]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE6F3]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-[#4E627E] hover:bg-[#F3F7FC] hover:text-[#092A58] rounded-xl whitespace-nowrap"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving || materials.length === 0}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold mt-btn-primary disabled:opacity-60 rounded-xl whitespace-nowrap"
             >
               {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear fórmula'}
             </button>

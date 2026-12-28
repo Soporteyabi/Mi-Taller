@@ -94,9 +94,40 @@
         "unitCost": { "type": "number" },
         "reference": { "type": "string", "minLength": 0, "maxLength": 120 },
         "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "lotId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "lotCode": { "type": "string", "minLength": 0, "maxLength": 60 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "materialId", "materialName", "sku", "type", "quantity", "unit", "previousStock", "newStock", "unitCost", "reference", "notes", "createdAt"]
+    },
+    "MaterialLot": {
+      "title": "MaterialLot",
+      "description": "Lote individual de compra o ingreso de una materia prima, insumo o empaque vinculado a inventario.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "lotCode": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "supplierLot": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "supplier": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "poNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "initialQty": { "type": "number" },
+        "availableQty": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "receivedDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "expiryDate": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "materialId", "materialName", "sku", "lotCode", "supplierLot",
+        "supplier", "poNumber", "unit", "initialQty", "availableQty", "unitCost",
+        "receivedDate", "expiryDate", "notes", "createdAt", "updatedAt"
+      ]
     },
     "ProductionBatch": {
       "title": "ProductionBatch",
@@ -233,6 +264,10 @@
     "/movements/{movementId}": {
       "schema": { "$ref": "#/entities/Movement" },
       "description": "Historial inmutable de movimientos de inventario por propietario."
+    },
+    "/materialLots/{lotId}": {
+      "schema": { "$ref": "#/entities/MaterialLot" },
+      "description": "Lotes de compra e ingreso de materias primas, insumos y empaques por propietario."
     },
     "/batches/{batchId}": {
       "schema": { "$ref": "#/entities/ProductionBatch" },

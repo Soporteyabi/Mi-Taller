@@ -53,6 +53,7 @@ import {
 import type {
   AppTab,
   Material,
+  MaterialLot,
   Movement,
   OrderHistoryEntry,
   ProductionBatch,
@@ -83,6 +84,7 @@ function WorkshopApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [materialLots, setMaterialLots] = useState<MaterialLot[]>([]);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [savedMasterFormula, setSavedMasterFormula] = useState<MasterFormulaData | null>(null);
   const [savedWorkbook, setSavedWorkbook] = useState<ProductionOrderWorkbook | null>(null);
@@ -153,6 +155,7 @@ function WorkshopApp() {
   useEffect(() => {
     if (!authReady || !uid) {
       setMaterials([]);
+      setMaterialLots([]);
       setRecipes([]);
       setMovements([]);
       setBatches([]);
@@ -194,6 +197,29 @@ function WorkshopApp() {
       (err) => {
         setLoadingData(false);
         handleFirestoreError(err, OperationType.LIST, 'materials');
+      }
+    );
+
+    const unsubMaterialLots = onSnapshot(
+      query(
+        collection(db, 'materialLots'),
+        where('ownerId', '==', uid),
+        limit(300)
+      ),
+      (snap) => {
+        setMaterialLots(
+          snap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as MaterialLot))
+            .sort((a, b) => {
+              const ae = a.expiryDate || '9999-12-31';
+              const be = b.expiryDate || '9999-12-31';
+              if (ae !== be) return ae.localeCompare(be);
+              return (b.receivedDate || '').localeCompare(a.receivedDate || '');
+            })
+        );
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'materialLots');
       }
     );
 
@@ -321,6 +347,7 @@ function WorkshopApp() {
     return () => {
       unsubSettings();
       unsubMaterials();
+      unsubMaterialLots();
       unsubRecipes();
       unsubMovements();
       unsubBatches();
@@ -365,7 +392,7 @@ function WorkshopApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#EFEFEF] flex items-center justify-center text-sm text-[#5D6054]">
+      <div className="min-h-screen mt-canvas-bg flex items-center justify-center text-sm font-medium text-[#4E627E]">
         Cargando Mi Taller...
       </div>
     );
@@ -417,7 +444,7 @@ function WorkshopApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#EFEFEF] flex">
+    <div className="min-h-screen mt-canvas-bg flex">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -433,17 +460,17 @@ function WorkshopApp() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
-        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#D4D7CD] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 mt-glass-header border-b border-[#DCE6F3] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-[#5D6054] hover:text-[#010101] rounded-md"
+              className="lg:hidden p-2 -ml-2 text-[#4E627E] hover:text-[#092A58] hover:bg-[#EBF3FE] rounded-lg"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#010101] truncate">
+            <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#092A58] truncate">
               {PAGE_TITLES[activeTab]}
             </h1>
           </div>
@@ -452,10 +479,10 @@ function WorkshopApp() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] rounded-md whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#092A58] bg-white border border-[#C2D4EA] hover:border-[#087BFF] hover:bg-[#EBF3FE] rounded-lg whitespace-nowrap"
               title="Imprimir el documento actual"
             >
-              <Printer className="w-3.5 h-3.5 text-[#3A441E]" />
+              <Printer className="w-3.5 h-3.5 text-[#087BFF]" />
               Imprimir
             </button>
             <button
@@ -464,9 +491,9 @@ function WorkshopApp() {
                 exportManagementExcel(reportPayload);
                 showToast('Excel gerencial descargado.');
               }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] rounded-md whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#092A58] bg-white border border-[#C2D4EA] hover:border-[#087BFF] hover:bg-[#EBF3FE] rounded-lg whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#565E2E]" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#087BFF]" />
               Excel
             </button>
             <button
@@ -475,7 +502,7 @@ function WorkshopApp() {
                 exportManagementPdf(reportPayload, 'completo');
                 showToast('PDF gerencial descargado.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#010101] hover:bg-[#3A441E] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold mt-btn-primary rounded-lg whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               Exportar PDF
@@ -484,14 +511,14 @@ function WorkshopApp() {
         </header>
 
         {/* Main workspace */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1380px] w-full">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1420px] w-full">
           <div key={activeTab} className="biorg-enter">
           {loadingData && materials.length === 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-24 bg-white border border-[#E4E7EC] rounded-lg animate-pulse"
+                  className="h-28 mt-card animate-pulse"
                 />
               ))}
             </div>
@@ -527,6 +554,8 @@ function WorkshopApp() {
               workshopName={settings.workshopName || 'Mi Taller'}
               savedFormula={savedMasterFormula}
               savedWorkbook={savedWorkbook}
+              materials={materials}
+              materialLots={materialLots}
               onNotify={showToast}
             />
           ) : activeTab === 'process' ? (
@@ -552,6 +581,8 @@ function WorkshopApp() {
               recipes={recipes}
               movements={movements}
               batches={batches}
+              orderHistory={orderHistory}
+              activeOrderMeta={savedWorkbook?.meta ?? null}
               seeding={seeding}
               onSeedDemo={handleSeedDemo}
               onNewMaterial={() => setMaterialModal({ open: true })}
@@ -569,6 +600,7 @@ function WorkshopApp() {
             <InventoryView
               currency={settings.currency}
               materials={materials}
+              materialLots={materialLots}
               onNewMaterial={() => setMaterialModal({ open: true })}
               onEditMaterial={(mat) => setMaterialModal({ open: true, material: mat })}
               onAdjustStock={(mat) => setStockModal({ material: mat, defaultType: 'entrada' })}
@@ -669,6 +701,7 @@ function WorkshopApp() {
         <StockAdjustModal
           uid={user.uid}
           material={stockModal.material}
+          materialLots={materialLots}
           defaultType={stockModal.defaultType}
           defaultQty={stockModal.defaultQty}
           defaultReference={stockModal.defaultReference}
@@ -701,7 +734,7 @@ function WorkshopApp() {
       {toast && (
         <div
           role="status"
-          className="biorg-toast-in fixed bottom-5 right-5 z-50 bg-[#010101] text-[#EFEFEF] border border-[#3A441E] text-sm px-4 py-2.5 rounded-md shadow-lg max-w-sm"
+          className="biorg-toast-in fixed bottom-5 right-5 z-50 bg-[#092A58]/95 backdrop-blur-md text-white border border-[#48C5FF]/35 text-sm font-medium px-4 py-3 rounded-xl shadow-[0_14px_32px_-10px_rgba(9,42,88,0.55)] max-w-sm"
         >
           {toast}
         </div>

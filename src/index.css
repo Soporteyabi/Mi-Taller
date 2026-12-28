@@ -4,21 +4,22 @@
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  /* Biorg® organic high-contrast palette */
-  --color-canvas: #efefef;
+  /* Mi Taller — Identidad Azul Industrial Premium */
+  --color-canvas: #f3f7fc;
   --color-surface: #ffffff;
-  --color-border-hairline: #d4d7cd;
-  --color-ink: #010101;
-  --color-ink-muted: #5d6054;
-  --color-ink-subtle: #6e7266;
-  --color-olive-deep: #3a441e;
-  --color-moss: #565e2e;
-  --color-olive: #7a8452;
-  --color-olive-soft: #929866;
-  --color-sage-mist: #ecefe6;
-  --color-sage-gray: #a9ad9d;
-  --color-accent: #3a441e;
-  --color-accent-hover: #565e2e;
+  --color-border-hairline: #dce6f3;
+  --color-border-strong: #c2d4ea;
+  --color-ink: #092a58;
+  --color-ink-muted: #4e627e;
+  --color-ink-subtle: #667a96;
+  --color-electric: #087bff;
+  --color-electric-hover: #0066db;
+  --color-sky: #48c5ff;
+  --color-deep: #092a58;
+  --color-deep-soft: #103a75;
+  --color-ice: #ebf3fe;
+  --color-accent: #087bff;
+  --color-accent-hover: #0066db;
 }
 
 @layer base {
@@ -39,20 +40,75 @@
 
   button:not(:disabled) {
     transition-property: transform, background-color, border-color, color, opacity, box-shadow;
-    transition-duration: 160ms;
+    transition-duration: 180ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   button:not(:disabled):active {
     transform: scale(0.98);
   }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible {
+    outline: 2px solid rgba(8, 123, 255, 0.45);
+    outline-offset: 2px;
+  }
 }
 
-/* Biorg® inspired motion choreography (compositor-only, respects reduced motion) */
+/* Superficies premium y profundidad sutil */
+.mt-canvas-bg {
+  background-color: #f3f7fc;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(72, 197, 255, 0.08) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(8, 123, 255, 0.06) 0px, transparent 44%);
+}
+
+.mt-sidebar-bg {
+  background: linear-gradient(180deg, #092a58 0%, #072044 62%, #051833 100%);
+}
+
+.mt-glass-header {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.mt-card {
+  background: #ffffff;
+  border: 1px solid #dce6f3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(9, 42, 88, 0.04), 0 8px 24px -16px rgba(9, 42, 88, 0.12);
+}
+
+.mt-card-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
+}
+
+.mt-card-hover:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: #b9d4f5;
+  box-shadow: 0 2px 6px rgba(9, 42, 88, 0.05), 0 16px 32px -18px rgba(8, 123, 255, 0.24);
+}
+
+.mt-btn-primary {
+  background: linear-gradient(135deg, #087bff 0%, #0062d6 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -8px rgba(8, 123, 255, 0.65);
+}
+
+.mt-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1b86ff 0%, #087bff 100%);
+  box-shadow: 0 10px 20px -10px rgba(8, 123, 255, 0.72);
+  transform: translate3d(0, -1px, 0);
+}
+
+/* Animaciones ligeras y optimizadas (compositor-only, respetan prefers-reduced-motion) */
 @keyframes biorgEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -81,7 +137,27 @@
 @keyframes biorgToastIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.98);
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mtScaleXIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mtModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -90,31 +166,85 @@
 }
 
 .biorg-enter {
-  animation: biorgEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: biorgEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .biorg-fade-in {
-  animation: biorgFadeIn 180ms ease-out both;
+  animation: biorgFadeIn 200ms ease-out both;
 }
 
 .biorg-drawer-in {
-  animation: biorgDrawerIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: biorgDrawerIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .biorg-toast-in {
-  animation: biorgToastIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: biorgToastIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mt-modal-in {
+  animation: mtModalIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mt-bar-enter {
+  transform-origin: left center;
+  animation: mtScaleXIn 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.mt-stagger-1 { animation-delay: 40ms; }
+.mt-stagger-2 { animation-delay: 90ms; }
+.mt-stagger-3 { animation-delay: 140ms; }
+.mt-stagger-4 { animation-delay: 190ms; }
+.mt-stagger-5 { animation-delay: 240ms; }
+.mt-stagger-6 { animation-delay: 290ms; }
+
+.mt-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 192, 232, 0.28) transparent;
+}
+.mt-sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.mt-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.mt-sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 192, 232, 0.24);
+  border-radius: 9999px;
+}
+.mt-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(72, 197, 255, 0.45);
+}
+
+.mt-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+}
+.mt-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.mt-accordion-inner {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .biorg-enter,
   .biorg-fade-in,
   .biorg-drawer-in,
-  .biorg-toast-in {
+  .biorg-toast-in,
+  .mt-modal-in,
+  .mt-bar-enter {
     animation: none !important;
   }
+  .mt-accordion,
+  .mt-card-hover,
   button:not(:disabled) {
     transition-duration: 0ms !important;
   }
+  .mt-card-hover:hover,
+  .mt-btn-primary:hover:not(:disabled),
   button:not(:disabled):active {
     transform: none !important;
   }
@@ -124,11 +254,11 @@
 #tallerbase-qr-reader video {
   width: 100% !important;
   height: auto !important;
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   object-fit: cover;
 }
 #tallerbase-qr-reader__scan_region {
-  background: #010101;
+  background: #092a58;
 }
 #tallerbase-qr-reader__dashboard_section_csr button,
 #tallerbase-qr-reader__dashboard_section_swaplink {
@@ -145,6 +275,7 @@
   html,
   body {
     background: #ffffff !important;
+    background-image: none !important;
     color: #111827 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -156,7 +287,9 @@
     display: none !important;
   }
 
-  .biorg-enter {
+  .biorg-enter,
+  .mt-bar-enter,
+  .mt-modal-in {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -169,7 +302,8 @@
     width: 100% !important;
   }
 
-  .print-container {
+  .print-container,
+  .mt-card {
     border: none !important;
     box-shadow: none !important;
   }

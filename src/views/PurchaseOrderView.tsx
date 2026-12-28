@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Check,
   FileDown,
   FileSpreadsheet,
+  PackageCheck,
   Plus,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Trash2,
 } from 'lucide-react';
+import {
+  ReceivePurchaseModal,
+  type ReceivePurchaseRowMeta,
+} from '../components/ReceivePurchaseModal';
 import {
   computeProductionOrder,
   computePurchaseOrder,
@@ -24,13 +31,19 @@ import {
   type PurchaseExtraItem,
   type PurchaseOrderData,
 } from '../lib/masterFormula';
-import { saveProductionOrderWorkbook } from '../lib/workshopService';
+import {
+  generateNextMaterialLotCode,
+  saveProductionOrderWorkbook,
+} from '../lib/workshopService';
+import type { Material, MaterialLot } from '../types/workshop';
 
 interface PurchaseOrderViewProps {
   uid: string;
   workshopName: string;
   savedFormula: MasterFormulaData | null;
   savedWorkbook: ProductionOrderWorkbook | null;
+  materials: Material[];
+  materialLots: MaterialLot[];
   onNotify: (message: string) => void;
 }
 
@@ -93,6 +106,11 @@ function normalizeWorkbook(
       extraItems: saved.purchaseOrder?.extraItems
         ? [...saved.purchaseOrder.extraItems]
         : [],
+      rowLotCodes: { ...(saved.purchaseOrder?.rowLotCodes || {}) },
+      rowSupplierLots: { ...(saved.purchaseOrder?.rowSupplierLots || {}) },
+      rowExpiries: { ...(saved.purchaseOrder?.rowExpiries || {}) },
+      rowMaterialIds: { ...(saved.purchaseOrder?.rowMaterialIds || {}) },
+      rowReceivedKeys: { ...(saved.purchaseOrder?.rowReceivedKeys || {}) },
     },
     ...(saved.processLog ? { processLog: saved.processLog } : {}),
     ...(saved.labData ? { labData: saved.labData } : {}),
@@ -111,12 +129,15 @@ export function PurchaseOrderView({
   workshopName,
   savedFormula,
   savedWorkbook,
+  materials,
+  materialLots,
   onNotify,
 }: PurchaseOrderViewProps) {
   const [workbook, setWorkbook] = useState<ProductionOrderWorkbook>(() =>
     normalizeWorkbook(savedWorkbook)
   );
   const [saving, setSaving] = useState(false);
+  const [receiveModalOpen, setReceiveModalOpen] = useState(false);
 
   useEffect(() => {
     if (savedWorkbook) {
@@ -217,11 +238,74 @@ export function PurchaseOrderView({
     onNotify('Campos de orden de compra restaurados (vinculados a la orden de producción).');
   };
 
+  const existingLotCodes = useMemo(
+    () => materialLots.map((l) => l.lotCode),
+    [materialLots]
+  );
+
+  const updateRowLotField = (
+    field: 'rowLotCodes' | 'rowSupplierLots' | 'rowExpiries',
+    key: string,
+    value: string
+  ) => {
+    const current = { ...(po[field] || {}) };
+    if (value === '') {
+      delete current[key];
+    } else {
+      current[key] = value;
+    }
+    updatePo({ [field]: current });
+  };
+
+  const handleAutoFillRowLot = (key: string) => {
+    const used = [
+      ...existingLotCodes,
+      ...Object.entries(po.rowLotCodes || {})
+        .filter(([k, v]) => k !== key && v.trim())
+        .map(([, v]) => v.trim()),
+    ];
+    const nextCode = generateNextMaterialLotCode(used);
+    updatePo({ rowLotCodes: { ...(po.rowLotCodes || {}), [key]: nextCode } });
+  };
+
+  const handleAutoFillAllLots = () => {
+    const allRows = [...computedPo.insumoRows, ...computedPo.empaqueRows];
+    const nextMap = { ...(po.rowLotCodes || {}) };
+    const used = [
+      ...existingLotCodes,
+      ...Object.values(nextMap).filter((v) => v && v.trim()),
+    ];
+    let assigned = 0;
+    for (const row of allRows) {
+      if (row.toBuy <= 0 || row.receivedInfo) continue;
+      if (!nextMap[row.key] || !nextMap[row.key].trim()) {
+        const nextCode = generateNextMaterialLotCode(used);
+        nextMap[row.key] = nextCode;
+        used.push(nextCode);
+        assigned += 1;
+      }
+    }
+    if (assigned === 0) {
+      onNotify('Todos los renglones por comprar ya tienen lote asignado.');
+      return;
+    }
+    updatePo({ rowLotCodes: nextMap });
+    onNotify(`${assigned} ${assigned === 1 ? 'lote asignado' : 'lotes asignados'} (MP-AAMM-NN).`);
+  };
+
+  const receiveRows: ReceivePurchaseRowMeta[] = useMemo(
+    () => [
+      ...computedPo.insumoRows.map((row) => ({ section: 'insumos' as const, row })),
+      ...computedPo.empaqueRows.map((row) => ({ section: 'empaque' as const, row })),
+    ],
+    [computedPo.insumoRows, computedPo.empaqueRows]
+  );
+
   return (
     <div className="space-y-5 print-container">
       {/* Header Banner */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-xl font-bold tracking-wide">
               ORDEN DE COMPRA
@@ -234,9 +318,26 @@ export function PurchaseOrderView({
           <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
             <button
               type="button"
+              onClick={handleAutoFillAllLots}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 rounded-md whitespace-nowrap"
+              title="Asignar lotes internos MP-AAMM-NN a renglones por comprar"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-[#48C5FF]" />
+              Auto lotes
+            </button>
+            <button
+              type="button"
+              onClick={() => setReceiveModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#087BFF] hover:bg-[#0066DB] rounded-md whitespace-nowrap shadow-xs"
+            >
+              <PackageCheck className="w-3.5 h-3.5" />
+              Recibir en inventario
+            </button>
+            <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#092A58] bg-white hover:bg-[#EBF3FE] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar'}
@@ -266,7 +367,7 @@ export function PurchaseOrderView({
                 exportPurchaseOrderPdf(workbook, order, computedPo, workshopName);
                 onNotify('Orden de compra exportada a PDF.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#0B3570] hover:bg-[#0066DB] border border-white/20 rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -284,10 +385,10 @@ export function PurchaseOrderView({
         </div>
 
         {/* Metadata Table (Captura 1) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#D1D5DB] text-xs border-t border-[#D4D7CD]">
-          <div className="divide-y divide-[#D1D5DB]">
+        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#C2D4EA] text-xs border-t border-[#DCE6F3]">
+          <div className="divide-y divide-[#C2D4EA]">
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 N° de orden de compra
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -301,7 +402,7 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Proveedor
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -315,7 +416,7 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Fecha requerida de entrega
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -330,26 +431,26 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Orden de producción
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#EBF3FE] font-mono text-[#092A58]">
                 {workbook.meta.orderNumber}
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Litros a producir
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono tabular-nums font-semibold text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#EBF3FE] font-mono tabular-nums font-semibold text-[#092A58]">
                 {fmtNum(workbook.meta.targetLiters, 1)} L
               </div>
             </div>
           </div>
 
-          <div className="divide-y divide-[#D1D5DB]">
+          <div className="divide-y divide-[#C2D4EA]">
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Fecha
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -362,7 +463,7 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 NIT / Teléfono
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -376,7 +477,7 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
+              <label className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Condiciones de pago
               </label>
               <div className="col-span-7 px-3 py-1.5 bg-[#FEF9C3]">
@@ -390,18 +491,18 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Lote
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#EBF3FE] font-mono text-[#092A58]">
                 {workbook.meta.lotCode}
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#EBF3FE] font-semibold text-[#092A58]">
                 Aceite base
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#EBF3FE] text-[#092A58]">
                 {order.selectedOil.name}
               </div>
             </div>
@@ -410,8 +511,8 @@ export function PurchaseOrderView({
       </div>
 
       {/* Section 1: INSUMOS (Captura 2) */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
           <span>1. INSUMOS</span>
           <button
             type="button"
@@ -425,7 +526,7 @@ export function PurchaseOrderView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#EBF3FE] text-[#092A58] border-b border-[#C2D4EA]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2 w-10">#</th>
                 <th className="text-left font-semibold px-3 py-2 min-w-[230px]">
@@ -444,19 +545,28 @@ export function PurchaseOrderView({
                 <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[125px]">
                   Costo unit. ($/kg)
                 </th>
-                <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[105px]">
+                <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[100px]">
                   Subtotal ($)
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[138px]">
+                  Lote int.
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[108px]">
+                  Lote prov.
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[122px]">
+                  Venc.
                 </th>
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4D7CD]">
+            <tbody className="divide-y divide-[#DCE6F3]">
               {computedPo.insumoRows.map((row) => (
-                <tr key={row.key} className="hover:bg-[#F9FAFB]">
-                  <td className="px-2 py-2 text-center font-mono text-[#4B5563]">
+                <tr key={row.key} className="hover:bg-[#F3F7FC]">
+                  <td className="px-2 py-2 text-center font-mono text-[#4E627E]">
                     {row.num}
                   </td>
-                  <td className="px-3 py-2 text-[#111827]">
+                  <td className="px-3 py-2 text-[#092A58]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="text"
@@ -469,8 +579,14 @@ export function PurchaseOrderView({
                     ) : (
                       row.description
                     )}
+                    {row.receivedInfo && (
+                      <div className="text-[10px] text-[#15803D] font-mono mt-0.5 flex items-center gap-1">
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>Recibido: {row.receivedInfo}</span>
+                      </div>
+                    )}
                   </td>
-                  <td className="px-2 py-2 text-center text-[#4B5563]">
+                  <td className="px-2 py-2 text-center text-[#4E627E]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="text"
@@ -484,7 +600,7 @@ export function PurchaseOrderView({
                       row.unit
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-[#092A58]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="number"
@@ -518,7 +634,7 @@ export function PurchaseOrderView({
                       className="w-full text-right font-mono tabular-nums font-medium text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
                     />
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#092A58]">
                     {fmtNum(row.toBuy, 3)}
                   </td>
                   <td className="px-2 py-1.5 text-right">
@@ -544,19 +660,61 @@ export function PurchaseOrderView({
                       className={`w-full text-right font-mono tabular-nums bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none ${
                         row.hasCostOverride
                           ? 'text-[#1D4ED8] font-semibold'
-                          : 'text-[#111827]'
+                          : 'text-[#092A58]'
                       }`}
                     />
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#092A58]">
                     {fmtMoneyRound(row.subtotal)}
+                  </td>
+                  <td className="px-2 py-1.5 bg-[#FEF9C3]/70">
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={row.lotCode || ''}
+                        onChange={(e) =>
+                          updateRowLotField('rowLotCodes', row.key, e.target.value)
+                        }
+                        placeholder="MP-AAMM-NN"
+                        className="w-full min-w-[78px] text-[11px] font-mono font-semibold text-[#1D4ED8] placeholder:text-[#92400E]/40 bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAutoFillRowLot(row.key)}
+                        className="no-print px-1.5 py-0.5 text-[10px] font-semibold text-[#092A58] bg-white/90 hover:bg-white border border-[#C2D4EA] rounded shrink-0"
+                        title="Generar lote interno automático"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-2 py-1.5 bg-[#FEF9C3]/40">
+                    <input
+                      type="text"
+                      value={row.supplierLot || ''}
+                      onChange={(e) =>
+                        updateRowLotField('rowSupplierLots', row.key, e.target.value)
+                      }
+                      placeholder="—"
+                      className="w-full text-[11px] font-mono text-[#1D4ED8] placeholder:text-[#92400E]/40 bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="date"
+                      value={row.expiryDate || ''}
+                      onChange={(e) =>
+                        updateRowLotField('rowExpiries', row.key, e.target.value)
+                      }
+                      className="w-full text-[11px] font-mono text-[#092A58] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                    />
                   </td>
                   <td className="px-1 py-2 text-right no-print">
                     {row.isExtra && row.extraId && (
                       <button
                         type="button"
                         onClick={() => removeExtraItem(row.extraId!)}
-                        className="p-1 text-[#9CA3AF] hover:text-[#B91C1C]"
+                        className="p-1 text-[#8FA3BC] hover:text-[#B91C1C]"
                         aria-label={`Quitar ${row.description}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -565,13 +723,14 @@ export function PurchaseOrderView({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
+              <tr className="bg-[#EBF3FE] font-bold text-[#092A58]">
                 <td colSpan={7} className="px-3 py-2.5 text-right">
                   Subtotal insumos
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                   {fmtMoneyRound(computedPo.subtotalInsumos)}
                 </td>
+                <td colSpan={3} />
                 <td className="no-print" />
               </tr>
             </tbody>
@@ -580,8 +739,8 @@ export function PurchaseOrderView({
       </div>
 
       {/* Section 2: EMPAQUE (Captura 3) */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
           <span>2. EMPAQUE</span>
           <button
             type="button"
@@ -595,7 +754,7 @@ export function PurchaseOrderView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#EBF3FE] text-[#092A58] border-b border-[#C2D4EA]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2 w-10">#</th>
                 <th className="text-left font-semibold px-3 py-2 min-w-[230px]">
@@ -614,19 +773,28 @@ export function PurchaseOrderView({
                 <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[125px]">
                   Costo unit. ($/u)
                 </th>
-                <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[105px]">
+                <th className="text-right font-semibold px-3 py-2 whitespace-nowrap min-w-[100px]">
                   Subtotal ($)
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[138px]">
+                  Lote int.
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[108px]">
+                  Lote prov.
+                </th>
+                <th className="text-left font-semibold px-2.5 py-2 whitespace-nowrap min-w-[122px]">
+                  Venc.
                 </th>
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4D7CD]">
+            <tbody className="divide-y divide-[#DCE6F3]">
               {computedPo.empaqueRows.map((row) => (
-                <tr key={row.key} className="hover:bg-[#F9FAFB]">
-                  <td className="px-2 py-2 text-center font-mono text-[#4B5563]">
+                <tr key={row.key} className="hover:bg-[#F3F7FC]">
+                  <td className="px-2 py-2 text-center font-mono text-[#4E627E]">
                     {row.num}
                   </td>
-                  <td className="px-3 py-2 text-[#111827]">
+                  <td className="px-3 py-2 text-[#092A58]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="text"
@@ -639,8 +807,14 @@ export function PurchaseOrderView({
                     ) : (
                       row.description
                     )}
+                    {row.receivedInfo && (
+                      <div className="text-[10px] text-[#15803D] font-mono mt-0.5 flex items-center gap-1">
+                        <Check className="w-3 h-3 shrink-0" />
+                        <span>Recibido: {row.receivedInfo}</span>
+                      </div>
+                    )}
                   </td>
-                  <td className="px-2 py-2 text-center text-[#4B5563]">
+                  <td className="px-2 py-2 text-center text-[#4E627E]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="text"
@@ -654,7 +828,7 @@ export function PurchaseOrderView({
                       row.unit
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-[#092A58]">
                     {row.isExtra && row.extraId ? (
                       <input
                         type="number"
@@ -688,7 +862,7 @@ export function PurchaseOrderView({
                       className="w-full text-right font-mono tabular-nums font-medium text-[#1D4ED8] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
                     />
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#092A58]">
                     {fmtNum(row.toBuy, 0)}
                   </td>
                   <td className="px-2 py-1.5 text-right">
@@ -708,19 +882,61 @@ export function PurchaseOrderView({
                       className={`w-full text-right font-mono tabular-nums bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none ${
                         row.hasCostOverride
                           ? 'text-[#1D4ED8] font-semibold'
-                          : 'text-[#111827]'
+                          : 'text-[#092A58]'
                       }`}
                     />
                   </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827]">
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#092A58]">
                     {row.subtotal > 0 ? fmtMoneyRound(row.subtotal) : '—'}
+                  </td>
+                  <td className="px-2 py-1.5 bg-[#FEF9C3]/70">
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={row.lotCode || ''}
+                        onChange={(e) =>
+                          updateRowLotField('rowLotCodes', row.key, e.target.value)
+                        }
+                        placeholder="MP-AAMM-NN"
+                        className="w-full min-w-[78px] text-[11px] font-mono font-semibold text-[#1D4ED8] placeholder:text-[#92400E]/40 bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAutoFillRowLot(row.key)}
+                        className="no-print px-1.5 py-0.5 text-[10px] font-semibold text-[#092A58] bg-white/90 hover:bg-white border border-[#C2D4EA] rounded shrink-0"
+                        title="Generar lote interno automático"
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-2 py-1.5 bg-[#FEF9C3]/40">
+                    <input
+                      type="text"
+                      value={row.supplierLot || ''}
+                      onChange={(e) =>
+                        updateRowLotField('rowSupplierLots', row.key, e.target.value)
+                      }
+                      placeholder="—"
+                      className="w-full text-[11px] font-mono text-[#1D4ED8] placeholder:text-[#92400E]/40 bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      type="date"
+                      value={row.expiryDate || ''}
+                      onChange={(e) =>
+                        updateRowLotField('rowExpiries', row.key, e.target.value)
+                      }
+                      className="w-full text-[11px] font-mono text-[#092A58] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                    />
                   </td>
                   <td className="px-1 py-2 text-right no-print">
                     {row.isExtra && row.extraId && (
                       <button
                         type="button"
                         onClick={() => removeExtraItem(row.extraId!)}
-                        className="p-1 text-[#9CA3AF] hover:text-[#B91C1C]"
+                        className="p-1 text-[#8FA3BC] hover:text-[#B91C1C]"
                         aria-label={`Quitar ${row.description}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -729,13 +945,14 @@ export function PurchaseOrderView({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
+              <tr className="bg-[#EBF3FE] font-bold text-[#092A58]">
                 <td colSpan={7} className="px-3 py-2.5 text-right">
                   Subtotal empaque
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                   {fmtMoneyRound(computedPo.subtotalEmpaque)}
                 </td>
+                <td colSpan={3} />
                 <td className="no-print" />
               </tr>
             </tbody>
@@ -744,7 +961,7 @@ export function PurchaseOrderView({
       </div>
 
       {/* Total Banner & Observations */}
-      <div className="bg-[#3A441E] text-white rounded-lg px-5 py-3.5 flex items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#092A58] via-[#0B3570] to-[#087BFF] text-white rounded-2xl shadow-[0_14px_30px_-20px_rgba(9,42,88,0.55)] px-5 py-3.5 flex items-center justify-between gap-4">
         <span className="font-display text-sm sm:text-base font-bold tracking-wide">
           TOTAL ESTIMADO DE LA COMPRA
         </span>
@@ -753,12 +970,12 @@ export function PurchaseOrderView({
         </span>
       </div>
 
-      <p className="text-[11px] italic text-[#4B5563] px-1">
-        Cantidades planificadas de la Orden de Producción. <span className="font-semibold text-[#111827]">A comprar = requerido − existencia.</span> Costos vinculados a la Orden de Producción: actualízalos con la cotización ({fmtMoney(order.grandTotalCost)} total OP). Amarillo claro = se llena a mano.
+      <p className="text-[11px] italic text-[#4E627E] px-1">
+        Cantidades planificadas de la Orden de Producción. <span className="font-semibold text-[#092A58]">A comprar = requerido − existencia.</span> Costos vinculados a la Orden de Producción: actualízalos con la cotización ({fmtMoney(order.grandTotalCost)} total OP). Amarillo claro = se llena a mano.
       </p>
 
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#ECEFE6] border-b border-[#D1D5DB] px-4 py-2 text-xs font-bold text-[#111827]">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#EBF3FE] border-b border-[#C2D4EA] px-4 py-2 text-xs font-bold text-[#092A58]">
           Observaciones
         </div>
         <textarea
@@ -766,9 +983,63 @@ export function PurchaseOrderView({
           value={po.observations}
           onChange={(e) => updatePo({ observations: e.target.value })}
           placeholder="Notas para el proveedor, dirección de entrega, horarios de recepción..."
-          className="w-full p-4 text-xs text-[#111827] bg-white focus:outline-none resize-y"
+          className="w-full p-4 text-xs text-[#092A58] bg-white focus:outline-none resize-y"
         />
       </div>
+
+      {receiveModalOpen && (
+        <ReceivePurchaseModal
+          uid={uid}
+          poNumber={po.poNumber}
+          supplier={po.supplier}
+          defaultDate={po.date}
+          rows={receiveRows}
+          materials={materials}
+          materialLots={materialLots}
+          onClose={() => setReceiveModalOpen(false)}
+          onSuccess={async (res) => {
+            const nextWorkbook: ProductionOrderWorkbook = {
+              ...workbook,
+              purchaseOrder: {
+                ...(workbook.purchaseOrder || DEFAULT_PURCHASE_ORDER),
+                rowLotCodes: {
+                  ...(workbook.purchaseOrder?.rowLotCodes || {}),
+                  ...res.rowLotCodes,
+                },
+                rowSupplierLots: {
+                  ...(workbook.purchaseOrder?.rowSupplierLots || {}),
+                  ...res.rowSupplierLots,
+                },
+                rowExpiries: {
+                  ...(workbook.purchaseOrder?.rowExpiries || {}),
+                  ...res.rowExpiries,
+                },
+                rowMaterialIds: {
+                  ...(workbook.purchaseOrder?.rowMaterialIds || {}),
+                  ...res.rowMaterialIds,
+                },
+                rowReceivedKeys: {
+                  ...(workbook.purchaseOrder?.rowReceivedKeys || {}),
+                  ...res.receivedKeys,
+                },
+              },
+            };
+            setWorkbook(nextWorkbook);
+            try {
+              await saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, nextWorkbook);
+            } catch {
+              // Non-blocking: lots/stock were already committed atomically.
+            }
+            const createdMsg =
+              res.createdCount > 0
+                ? ` (${res.createdCount} ${res.createdCount === 1 ? 'material creado' : 'materiales creados'})`
+                : '';
+            onNotify(
+              `${res.lotCount} ${res.lotCount === 1 ? 'lote ingresado' : 'lotes ingresados'} al inventario${createdMsg}.`
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

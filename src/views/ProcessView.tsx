@@ -224,8 +224,8 @@ export function ProcessView({
   return (
     <div className="space-y-5 print-container">
       {/* Header Banner */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="text-xs text-white/75 mb-0.5">
               {workbook.meta.product} · OP {workbook.meta.orderNumber} · Lote {workbook.meta.lotCode} · {fmtNum(workbook.meta.targetLiters, 1)} L
@@ -240,7 +240,7 @@ export function ProcessView({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#092A58] bg-white hover:bg-[#EBF3FE] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar'}
@@ -270,7 +270,7 @@ export function ProcessView({
                 exportProcessPdf(workbook, pl, workshopName);
                 onNotify('Hoja de proceso y calidad exportada a PDF.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -293,31 +293,31 @@ export function ProcessView({
         </div>
 
         {/* Linked Summary Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D4D7CD] bg-[#F9FAFB] text-xs">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#DCE6F3] bg-[#F3F7FC] text-xs">
           <div className="px-4 py-2.5">
-            <div className="text-[#6B7280]">Aceite base / Orden</div>
-            <div className="font-semibold text-[#111827] truncate mt-0.5">
+            <div className="text-[#667A96]">Aceite base / Orden</div>
+            <div className="font-semibold text-[#092A58] truncate mt-0.5">
               {selectedOil?.name || '—'} · {workbook.meta.orderNumber}
             </div>
           </div>
           <div className="px-4 py-2.5">
-            <div className="text-[#6B7280]">Avance de pasos</div>
-            <div className="font-mono tabular-nums font-bold text-[#3A441E] mt-0.5">
+            <div className="text-[#667A96]">Avance de pasos</div>
+            <div className="font-mono tabular-nums font-bold text-[#092A58] mt-0.5">
               {completedCount} / {pl.steps.length} completados
             </div>
           </div>
           <div className="px-4 py-2.5">
-            <div className="text-[#6B7280]">Control de calidad</div>
-            <div className="font-mono tabular-nums font-bold text-[#111827] mt-0.5">
+            <div className="text-[#667A96]">Control de calidad</div>
+            <div className="font-mono tabular-nums font-bold text-[#092A58] mt-0.5">
               {qcCompliesCount} / {pl.qualityParams.length} cumple
             </div>
           </div>
           <div className="px-4 py-2.5 flex items-center justify-between gap-2 no-print">
-            <span className="text-[#6B7280]">Nuevo lote:</span>
+            <span className="text-[#667A96]">Nuevo lote:</span>
             <button
               type="button"
               onClick={handleClearReadings}
-              className="px-2.5 py-1 text-[11px] font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F3F4F6] rounded"
+              className="px-2.5 py-1 text-[11px] font-medium text-[#092A58] bg-white border border-[#C2D4EA] hover:bg-[#EBF3FE] rounded"
             >
               Limpiar lecturas
             </button>
@@ -326,8 +326,8 @@ export function ProcessView({
       </div>
 
       {/* Table 1: Proceso paso a paso */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
           <span>Procedimiento paso a paso ({pl.steps.length} pasos)</span>
           <button
             type="button"
@@ -341,7 +341,7 @@ export function ProcessView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#EBF3FE] text-[#092A58] border-b border-[#C2D4EA]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2.5 w-10">N.º</th>
                 <th className="text-center font-semibold px-2 py-2.5 w-10 no-print">OK</th>
@@ -353,10 +353,10 @@ export function ProcessView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4D7CD]">
+            <tbody className="divide-y divide-[#DCE6F3]">
               {pl.steps.map((s) => (
-                <tr key={s.id} className={s.done ? 'bg-[#F0FDF4]/60' : 'hover:bg-[#F9FAFB]'}>
-                  <td className="px-2 py-2 text-center font-mono font-semibold text-[#111827] align-top pt-2.5">
+                <tr key={s.id} className={s.done ? 'bg-[#F0FDF4]/60' : 'hover:bg-[#F3F7FC]'}>
+                  <td className="px-2 py-2 text-center font-mono font-semibold text-[#092A58] align-top pt-2.5">
                     {s.num}
                   </td>
                   <td className="px-2 py-2 text-center align-top pt-2 no-print">
@@ -368,13 +368,13 @@ export function ProcessView({
                           ...(!s.done && !s.time ? { time: nowHHMM() } : {}),
                         })
                       }
-                      className="text-[#3A441E] hover:text-[#1D4ED8]"
+                      className="text-[#092A58] hover:text-[#1D4ED8]"
                       aria-label={`Marcar paso ${s.num}`}
                     >
                       {s.done ? (
                         <CheckSquare className="w-4 h-4 text-[#15803D]" />
                       ) : (
-                        <Square className="w-4 h-4 text-[#6B7280]" />
+                        <Square className="w-4 h-4 text-[#667A96]" />
                       )}
                     </button>
                   </td>
@@ -383,7 +383,7 @@ export function ProcessView({
                       rows={s.step.length > 90 ? 3 : 2}
                       value={s.step}
                       onChange={(e) => updateStep(s.id, { step: e.target.value })}
-                      className="w-full text-xs leading-snug text-[#111827] bg-transparent focus:outline-none resize-none"
+                      className="w-full text-xs leading-snug text-[#092A58] bg-transparent focus:outline-none resize-none"
                     />
                   </td>
                   <td className="px-2 py-1.5 bg-[#FEF9C3] align-top">
@@ -399,7 +399,7 @@ export function ProcessView({
                         type="button"
                         onClick={() => updateStep(s.id, { time: nowHHMM() })}
                         title="Registrar hora actual"
-                        className="no-print p-1 text-[#854D0E] hover:text-[#3A441E] shrink-0"
+                        className="no-print p-1 text-[#854D0E] hover:text-[#092A58] shrink-0"
                         aria-label={`Hora actual paso ${s.num}`}
                       >
                         <Clock className="w-3.5 h-3.5" />
@@ -439,7 +439,7 @@ export function ProcessView({
                     <button
                       type="button"
                       onClick={() => removeStep(s.id)}
-                      className="p-1 text-[#9CA3AF] hover:text-[#B91C1C]"
+                      className="p-1 text-[#8FA3BC] hover:text-[#B91C1C]"
                       aria-label={`Eliminar paso ${s.num}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -453,8 +453,8 @@ export function ProcessView({
       </div>
 
       {/* Table 2: Control de calidad */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
           <span>Control de calidad ({pl.qualityParams.length} parámetros)</span>
           <button
             type="button"
@@ -468,7 +468,7 @@ export function ProcessView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#EBF3FE] text-[#092A58] border-b border-[#C2D4EA]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2.5 w-10">N.º</th>
                 <th className="text-left font-semibold px-3 py-2.5 min-w-[230px]">
@@ -489,10 +489,10 @@ export function ProcessView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D4D7CD]">
+            <tbody className="divide-y divide-[#DCE6F3]">
               {pl.qualityParams.map((q) => (
-                <tr key={q.id} className="hover:bg-[#F9FAFB]">
-                  <td className="px-2 py-2 text-center font-mono font-semibold text-[#111827]">
+                <tr key={q.id} className="hover:bg-[#F3F7FC]">
+                  <td className="px-2 py-2 text-center font-mono font-semibold text-[#092A58]">
                     {q.num}
                   </td>
                   <td className="px-3 py-2">
@@ -502,7 +502,7 @@ export function ProcessView({
                       onChange={(e) =>
                         updateQualityParam(q.id, { parameter: e.target.value })
                       }
-                      className="w-full text-xs font-medium text-[#111827] bg-transparent focus:outline-none"
+                      className="w-full text-xs font-medium text-[#092A58] bg-transparent focus:outline-none"
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -512,7 +512,7 @@ export function ProcessView({
                       onChange={(e) =>
                         updateQualityParam(q.id, { targetRange: e.target.value })
                       }
-                      className="w-full text-xs italic text-[#4B5563] bg-transparent focus:outline-none"
+                      className="w-full text-xs italic text-[#4E627E] bg-transparent focus:outline-none"
                     />
                   </td>
                   <td className="px-2 py-1.5 bg-[#FEF9C3]">
@@ -563,7 +563,7 @@ export function ProcessView({
                     <button
                       type="button"
                       onClick={() => removeQualityParam(q.id)}
-                      className="p-1 text-[#9CA3AF] hover:text-[#B91C1C]"
+                      className="p-1 text-[#8FA3BC] hover:text-[#B91C1C]"
                       aria-label={`Eliminar parámetro ${q.parameter}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

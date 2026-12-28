@@ -169,13 +169,13 @@ export function ScannerView({
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       {/* Scanner column */}
       <div className="xl:col-span-7 space-y-6">
-        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5 space-y-4">
+        <div className="bg-white border border-[#DCE6F3] rounded-lg p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-base font-semibold text-[#111827]">
+              <h2 className="font-display text-base font-semibold text-[#092A58]">
                 Escáner de cámara y lector USB
               </h2>
-              <p className="text-xs text-[#6B7280] mt-0.5">
+              <p className="text-xs text-[#667A96] mt-0.5">
                 Compatible con EAN-13, EAN-8, UPC, Code 128, Code 39 y QR
               </p>
             </div>
@@ -183,7 +183,7 @@ export function ScannerView({
               <button
                 type="button"
                 onClick={() => setSoundEnabled((v) => !v)}
-                className="p-2 text-[#4B5563] hover:text-[#111827] border border-[#D1D5DB] rounded-md"
+                className="p-2 text-[#4E627E] hover:text-[#092A58] border border-[#C2D4EA] rounded-md"
                 title={soundEnabled ? 'Silenciar aviso' : 'Activar sonido'}
                 aria-label={soundEnabled ? 'Silenciar aviso' : 'Activar sonido'}
               >
@@ -206,7 +206,7 @@ export function ScannerView({
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
                 >
                   <Camera className="w-4 h-4" />
                   Activar cámara
@@ -216,7 +216,7 @@ export function ScannerView({
           </div>
 
           <div
-            className={`relative rounded-md overflow-hidden border border-[#D4D7CD] bg-[#0F172A] ${
+            className={`relative rounded-md overflow-hidden border border-[#DCE6F3] bg-[#092A58] ${
               cameraActive ? 'min-h-[260px]' : 'h-48 flex items-center justify-center'
             }`}
           >
@@ -239,27 +239,27 @@ export function ScannerView({
           {/* USB HID / Manual lookup */}
           <form onSubmit={handleManualSubmit} className="flex gap-2 pt-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#667A96] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Escanea con lector USB o escribe código / SKU y presiona Enter..."
-                className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-[#C2D4EA] rounded-md focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#092A58]"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2.5 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              className="px-4 py-2.5 text-sm font-medium text-[#092A58] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
             >
               Buscar
             </button>
           </form>
 
           {materials.length > 0 && (
-            <div className="pt-2 border-t border-[#D4D7CD]">
-              <div className="text-xs text-[#6B7280] mb-2">
+            <div className="pt-2 border-t border-[#DCE6F3]">
+              <div className="text-xs text-[#667A96] mb-2">
                 Prueba rápida con un código de tu inventario:
               </div>
               <div className="flex flex-wrap gap-2">
@@ -268,7 +268,7 @@ export function ScannerView({
                     key={m.id}
                     type="button"
                     onClick={() => handleLookup(m.barcode || m.sku)}
-                    className="px-2.5 py-1 text-xs font-mono text-[#374151] bg-[#F3F4F6] hover:bg-[#E5E7EB] rounded transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1 text-xs font-mono text-[#1E3A5F] bg-[#EBF3FE] hover:bg-[#DCE6F3] rounded transition-colors whitespace-nowrap"
                   >
                     {m.barcode || m.sku}
                   </button>
@@ -281,36 +281,36 @@ export function ScannerView({
 
       {/* Result & recent scans column */}
       <div className="xl:col-span-5 space-y-6">
-        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5">
-          <h2 className="font-display text-sm font-semibold text-[#111827] mb-4">
+        <div className="bg-white border border-[#DCE6F3] rounded-lg p-5">
+          <h2 className="font-display text-sm font-semibold text-[#092A58] mb-4">
             Resultado del escaneo
           </h2>
 
           {!lastCode ? (
-            <div className="py-10 text-center text-sm text-[#6B7280]">
+            <div className="py-10 text-center text-sm text-[#667A96]">
               Escanea o ingresa un código de barras para consultar existencias y
               registrar entradas o salidas al instante.
             </div>
           ) : matchedMaterial ? (
             <div className="space-y-4">
               <div>
-                <div className="text-xs text-[#6B7280] font-mono">
+                <div className="text-xs text-[#667A96] font-mono">
                   {matchedMaterial.sku} · {matchedMaterial.category}
                 </div>
-                <h3 className="font-display text-lg font-semibold text-[#111827] mt-0.5">
+                <h3 className="font-display text-lg font-semibold text-[#092A58] mt-0.5">
                   {matchedMaterial.name}
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 py-3 px-4 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
+              <div className="grid grid-cols-2 gap-3 py-3 px-4 bg-[#F3F7FC] border border-[#DCE6F3] rounded-md text-xs">
                 <div>
-                  <div className="text-[#6B7280]">Stock actual</div>
-                  <div className="font-mono tabular-nums text-lg font-semibold text-[#111827] mt-0.5">
+                  <div className="text-[#667A96]">Stock actual</div>
+                  <div className="font-mono tabular-nums text-lg font-semibold text-[#092A58] mt-0.5">
                     {formatNumber(matchedMaterial.stock)} {matchedMaterial.unit}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6B7280]">Estado</div>
+                  <div className="text-[#667A96]">Estado</div>
                   <div className="mt-1">
                     {(() => {
                       const st = getStockStatus(
@@ -338,10 +338,10 @@ export function ScannerView({
                 </div>
               </div>
 
-              <div className="text-xs text-[#4B5563] space-y-1">
+              <div className="text-xs text-[#4E627E] space-y-1">
                 <div>
                   Costo unitario:{' '}
-                  <span className="font-mono tabular-nums font-medium text-[#111827]">
+                  <span className="font-mono tabular-nums font-medium text-[#092A58]">
                     {formatCurrency(matchedMaterial.unitCost, currency)}
                   </span>
                 </div>
@@ -349,7 +349,7 @@ export function ScannerView({
                 <div>Proveedor: {matchedMaterial.supplier || 'Sin especificar'}</div>
               </div>
 
-              <div className="py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md flex justify-center">
+              <div className="py-3 bg-[#F3F7FC] border border-[#DCE6F3] rounded-md flex justify-center">
                 <BarcodeDisplay
                   value={matchedMaterial.barcode || matchedMaterial.sku}
                   height={44}
@@ -373,7 +373,7 @@ export function ScannerView({
                   onClick={() =>
                     onAdjustStock(matchedMaterial, 'salida', `Escaneo ${lastCode}`)
                   }
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-medium text-[#092A58] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
                 >
                   <ArrowDownRight className="w-4 h-4" />
                   Salida
@@ -382,7 +382,7 @@ export function ScannerView({
               <button
                 type="button"
                 onClick={() => onEditMaterial(matchedMaterial)}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] rounded-md"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#4E627E] hover:text-[#092A58] hover:bg-[#EBF3FE] rounded-md"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 Editar ficha del material
@@ -393,12 +393,12 @@ export function ScannerView({
               <div className="flex items-start gap-2.5 text-[#B45309]">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-sm font-semibold text-[#111827]">
+                  <div className="text-sm font-semibold text-[#092A58]">
                     Código no registrado
                   </div>
-                  <div className="text-xs text-[#4B5563] mt-1">
+                  <div className="text-xs text-[#4E627E] mt-1">
                     No se encontró ningún material con código{' '}
-                    <span className="font-mono font-semibold text-[#111827]">
+                    <span className="font-mono font-semibold text-[#092A58]">
                       {lastCode}
                     </span>
                     .
@@ -408,7 +408,7 @@ export function ScannerView({
               <button
                 type="button"
                 onClick={() => onCreateWithBarcode(lastCode)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 Registrar material con este código
@@ -418,34 +418,34 @@ export function ScannerView({
         </div>
 
         {/* Session scan log */}
-        <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#D4D7CD]">
-            <h3 className="font-display text-sm font-semibold text-[#111827]">
+        <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+          <div className="px-5 py-3.5 border-b border-[#DCE6F3]">
+            <h3 className="font-display text-sm font-semibold text-[#092A58]">
               Últimos escaneos
             </h3>
           </div>
           {scanLog.length === 0 ? (
-            <div className="px-5 py-6 text-center text-xs text-[#6B7280]">
+            <div className="px-5 py-6 text-center text-xs text-[#667A96]">
               Sin lecturas en esta sesión.
             </div>
           ) : (
-            <div className="divide-y divide-[#D4D7CD]">
+            <div className="divide-y divide-[#DCE6F3]">
               {scanLog.map((item, idx) => (
                 <button
                   key={`${item.code}-${idx}`}
                   type="button"
                   onClick={() => handleLookup(item.code)}
-                  className="w-full px-5 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-[#F9FAFB] text-xs"
+                  className="w-full px-5 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-[#F3F7FC] text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="font-mono font-medium text-[#111827]">
+                    <div className="font-mono font-medium text-[#092A58]">
                       {item.code}
                     </div>
-                    <div className={item.foundName ? 'text-[#4B5563] truncate' : 'text-[#B45309]'}>
+                    <div className={item.foundName ? 'text-[#4E627E] truncate' : 'text-[#B45309]'}>
                       {item.foundName || 'No encontrado'}
                     </div>
                   </div>
-                  <span className="font-mono tabular-nums text-[#6B7280] shrink-0">
+                  <span className="font-mono tabular-nums text-[#667A96] shrink-0">
                     {item.time}
                   </span>
                 </button>

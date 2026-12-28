@@ -46,21 +46,21 @@ export class ErrorBoundary extends Component<Props, State> {
   public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F6F7F8] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#D4D7CD] rounded-lg p-8">
+        <div className="min-h-screen mt-canvas-bg flex items-center justify-center p-6">
+          <div className="max-w-md w-full mt-card p-8">
             <div className="flex items-center gap-3 text-[#B91C1C] mb-4">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h1 className="font-display text-lg font-semibold text-[#111827]">
+              <h1 className="font-display text-lg font-semibold text-[#092A58]">
                 No se pudo cargar la vista
               </h1>
             </div>
-            <p className="text-sm text-[#4B5563] leading-relaxed mb-6">
+            <p className="text-sm text-[#4E627E] leading-relaxed mb-6">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium mt-btn-primary rounded-lg whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />
               Recargar aplicación

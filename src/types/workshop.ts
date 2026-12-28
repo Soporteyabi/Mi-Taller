@@ -75,7 +75,30 @@ export interface Movement {
   unitCost: number;
   reference: string;
   notes: string;
+  lotId?: string;
+  lotCode?: string;
   createdAt?: Timestamp | null;
+}
+
+export interface MaterialLot {
+  id: string;
+  ownerId: string;
+  materialId: string;
+  materialName: string;
+  sku: string;
+  lotCode: string;
+  supplierLot: string;
+  supplier: string;
+  poNumber: string;
+  unit: string;
+  initialQty: number;
+  availableQty: number;
+  unitCost: number;
+  receivedDate: string;
+  expiryDate: string;
+  notes: string;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
 }
 
 export interface ProductionBatch {

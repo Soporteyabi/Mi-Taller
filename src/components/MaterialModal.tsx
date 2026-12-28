@@ -19,6 +19,9 @@ interface MaterialModalProps {
   onSuccess: (message: string) => void;
 }
 
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 text-sm text-[#092A58] border border-[#C2D4EA] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]';
+
 export function MaterialModal({
   uid,
   material,
@@ -89,20 +92,20 @@ export function MaterialModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl bg-white border border-[#D4D7CD] rounded-lg my-8"
+        className="mt-modal-in w-full max-w-2xl bg-white border border-[#DCE6F3] rounded-2xl shadow-2xl overflow-hidden my-8"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
-          <h2 className="font-display text-base font-semibold text-[#111827]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE6F3] bg-[#F3F7FC]/70">
+          <h2 className="font-display text-base font-bold text-[#092A58]">
             {isEditing ? 'Editar material' : 'Nuevo material'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-md"
+            className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg"
             aria-label="Cerrar"
           >
             <X className="w-4 h-4" />
@@ -112,7 +115,7 @@ export function MaterialModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Nombre del material o producto *
               </label>
               <input
@@ -122,17 +125,17 @@ export function MaterialModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Resina Epóxica Base A"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-[#374151]">SKU *</label>
+                <label className="text-xs font-semibold text-[#092A58]">SKU *</label>
                 <button
                   type="button"
                   onClick={generateSku}
-                  className="inline-flex items-center gap-1 text-xs text-[#1D4ED8] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#087BFF] hover:underline"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Generar
@@ -145,17 +148,17 @@ export function MaterialModal({
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
                 placeholder="MP-RES-001"
-                className="w-full px-3 py-2 text-sm font-mono uppercase border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={`${INPUT_CLASS} font-mono uppercase`}
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-[#374151]">Código de barras</label>
+                <label className="text-xs font-semibold text-[#092A58]">Código de barras</label>
                 <button
                   type="button"
                   onClick={generateBarcode}
-                  className="inline-flex items-center gap-1 text-xs text-[#1D4ED8] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#087BFF] hover:underline"
                 >
                   <RefreshCw className="w-3 h-3" />
                   Generar
@@ -167,18 +170,18 @@ export function MaterialModal({
                 value={barcode}
                 onChange={(e) => setBarcode(e.target.value)}
                 placeholder="7501000100012"
-                className="w-full px-3 py-2 text-sm font-mono border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={`${INPUT_CLASS} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Categoría
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as MaterialCategory)}
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               >
                 {MATERIAL_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -189,13 +192,13 @@ export function MaterialModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Unidad de medida
               </label>
               <select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value as UnitType)}
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               >
                 {UNITS.map((u) => (
                   <option key={u} value={u}>
@@ -207,7 +210,7 @@ export function MaterialModal({
 
             <div className="grid grid-cols-3 gap-3 sm:col-span-2">
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                   Stock actual
                 </label>
                 <input
@@ -217,11 +220,11 @@ export function MaterialModal({
                   required
                   value={stock}
                   onChange={(e) => setStock(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                   Stock mínimo
                 </label>
                 <input
@@ -231,11 +234,11 @@ export function MaterialModal({
                   required
                   value={minStock}
                   onChange={(e) => setMinStock(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                   Costo unitario
                 </label>
                 <input
@@ -245,13 +248,13 @@ export function MaterialModal({
                   required
                   value={unitCost}
                   onChange={(e) => setUnitCost(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className={`${INPUT_CLASS} font-mono tabular-nums`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Proveedor
               </label>
               <input
@@ -260,12 +263,12 @@ export function MaterialModal({
                 value={supplier}
                 onChange={(e) => setSupplier(e.target.value)}
                 placeholder="Nombre del proveedor"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Ubicación en almacén
               </label>
               <input
@@ -274,12 +277,12 @@ export function MaterialModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Ej. Rack A2 / Estante 3"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Notas
               </label>
               <input
@@ -288,15 +291,15 @@ export function MaterialModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Instrucciones de manejo, almacenamiento o caducidad"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className={INPUT_CLASS}
               />
             </div>
 
             {barcode.trim() && (
-              <div className="sm:col-span-2 flex items-center justify-between px-4 py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md">
+              <div className="sm:col-span-2 flex items-center justify-between px-4 py-3 bg-[#F3F7FC] border border-[#DCE6F3] rounded-xl">
                 <div>
-                  <div className="text-xs font-medium text-[#111827]">Vista previa de etiqueta</div>
-                  <div className="text-xs text-[#6B7280] mt-0.5">Formato Code 128</div>
+                  <div className="text-xs font-semibold text-[#092A58]">Vista previa de etiqueta</div>
+                  <div className="text-xs text-[#4E627E] mt-0.5">Formato Code 128</div>
                 </div>
                 <BarcodeDisplay value={sanitizeBarcode(barcode)} height={40} width={1.4} />
               </div>
@@ -305,18 +308,18 @@ export function MaterialModal({
 
           {error && <p className="text-xs text-[#B91C1C] font-medium">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4D7CD]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE6F3]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-[#4E627E] hover:bg-[#F3F7FC] hover:text-[#092A58] rounded-xl whitespace-nowrap"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold mt-btn-primary disabled:opacity-60 rounded-xl whitespace-nowrap"
             >
               {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Registrar material'}
             </button>

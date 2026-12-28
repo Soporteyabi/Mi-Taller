@@ -208,7 +208,8 @@ service cloud.firestore {
           'poNumber', 'date', 'supplier', 'nitPhone',
           'requiredDeliveryDate', 'paymentTerms', 'observations',
           'insumoStockKg', 'insumoUnitCostOverride',
-          'packagingStock', 'packagingUnitCostOverride', 'extraItems'
+          'packagingStock', 'packagingUnitCostOverride', 'extraItems',
+          'rowLotCodes', 'rowSupplierLots', 'rowExpiries', 'rowMaterialIds', 'rowReceivedKeys'
         ])
         && (!('poNumber' in po) || (po.poNumber is string && po.poNumber.size() <= 40))
         && (!('date' in po) || (po.date is string && po.date.size() <= 20))
@@ -221,7 +222,12 @@ service cloud.firestore {
         && (!('insumoUnitCostOverride' in po) || (po.insumoUnitCostOverride is map && po.insumoUnitCostOverride.size() <= 40))
         && (!('packagingStock' in po) || (po.packagingStock is map && po.packagingStock.size() <= 20))
         && (!('packagingUnitCostOverride' in po) || (po.packagingUnitCostOverride is map && po.packagingUnitCostOverride.size() <= 20))
-        && (!('extraItems' in po) || (po.extraItems is list && po.extraItems.size() <= 30 && (po.extraItems.size() == 0 || po.extraItems[0] is map)));
+        && (!('extraItems' in po) || (po.extraItems is list && po.extraItems.size() <= 30 && (po.extraItems.size() == 0 || po.extraItems[0] is map)))
+        && (!('rowLotCodes' in po) || (po.rowLotCodes is map && po.rowLotCodes.size() <= 60))
+        && (!('rowSupplierLots' in po) || (po.rowSupplierLots is map && po.rowSupplierLots.size() <= 60))
+        && (!('rowExpiries' in po) || (po.rowExpiries is map && po.rowExpiries.size() <= 60))
+        && (!('rowMaterialIds' in po) || (po.rowMaterialIds is map && po.rowMaterialIds.size() <= 60))
+        && (!('rowReceivedKeys' in po) || (po.rowReceivedKeys is map && po.rowReceivedKeys.size() <= 60));
     }
 
     function isValidProcessLog(pl) {
@@ -313,7 +319,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'materialId', 'materialName', 'sku', 'type',
           'quantity', 'unit', 'previousStock', 'newStock', 'unitCost',
-          'reference', 'notes', 'createdAt'
+          'reference', 'notes', 'lotId', 'lotCode', 'createdAt'
         ])
         && data.ownerId is string
         && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
@@ -336,7 +342,44 @@ service cloud.firestore {
         && data.unitCost >= 0 && data.unitCost <= 100000000
         && data.reference is string && data.reference.size() <= 120
         && data.notes is string && data.notes.size() <= 400
+        && (!('lotId' in data) || (data.lotId is string && data.lotId.size() <= 128))
+        && (!('lotCode' in data) || (data.lotCode is string && data.lotCode.size() <= 60))
         && data.createdAt is timestamp;
+    }
+
+    function isValidMaterialLot(data) {
+      return data.keys().hasAll([
+          'ownerId', 'materialId', 'materialName', 'sku', 'lotCode', 'supplierLot',
+          'supplier', 'poNumber', 'unit', 'initialQty', 'availableQty', 'unitCost',
+          'receivedDate', 'expiryDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'materialId', 'materialName', 'sku', 'lotCode', 'supplierLot',
+          'supplier', 'poNumber', 'unit', 'initialQty', 'availableQty', 'unitCost',
+          'receivedDate', 'expiryDate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.materialId is string
+        && data.materialId.size() >= 1 && data.materialId.size() <= 128
+        && data.materialId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.materialName is string && data.materialName.size() >= 1 && data.materialName.size() <= 120
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.lotCode is string && data.lotCode.size() >= 1 && data.lotCode.size() <= 60
+        && data.supplierLot is string && data.supplierLot.size() <= 60
+        && data.supplier is string && data.supplier.size() <= 100
+        && data.poNumber is string && data.poNumber.size() <= 40
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20
+        && data.initialQty is number && data.initialQty > 0 && data.initialQty <= 100000000
+        && data.availableQty is number && data.availableQty >= 0 && data.availableQty <= 100000000
+        && data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 100000000
+        && data.receivedDate is string && data.receivedDate.size() <= 20
+        && data.expiryDate is string && data.expiryDate.size() <= 20
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function isValidBatch(data) {
@@ -528,6 +571,32 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/materials/$(incoming().materialId)).data.ownerId == request.auth.uid;
       allow update: if false;
       allow delete: if false;
+    }
+
+    match /materialLots/{lotId} {
+      allow get: if isSignedIn() && isValidId(lotId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(lotId)
+        && isValidMaterialLot(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/materials/$(incoming().materialId))
+        && getAfter(/databases/$(database)/documents/materials/$(incoming().materialId)).data.ownerId == request.auth.uid;
+      allow update: if isVerified()
+        && isValidId(lotId)
+        && isValidMaterialLot(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().materialId == existing().materialId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'availableQty', 'supplierLot', 'expiryDate', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isVerified()
+        && isValidId(lotId)
+        && existing().ownerId == request.auth.uid;
     }
 
     match /batches/{batchId} {

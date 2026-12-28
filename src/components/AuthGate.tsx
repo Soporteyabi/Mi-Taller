@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, Package } from 'lucide-react';
+import { AlertCircle, Droplets, Package } from 'lucide-react';
 import { signInWithGoogleForWorkspace } from '../lib/firebase';
 
 const HERO_IMAGE = '/src/assets/images/workshop_hero_1798315781834.jpg';
@@ -31,25 +31,28 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#EFEFEF] flex items-stretch">
+    <div className="min-h-screen mt-canvas-bg flex items-stretch">
       <div className="biorg-enter flex-1 flex flex-col justify-between p-8 sm:p-12 lg:p-16 max-w-2xl mx-auto lg:mx-0 lg:w-1/2">
-        <div>
-          <span className="font-display text-xl font-bold tracking-tight text-[#010101]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#087BFF] to-[#092A58] text-white flex items-center justify-center shadow-[0_8px_20px_-10px_rgba(8,123,255,0.7)]">
+            <Droplets className="w-4.5 h-4.5" />
+          </div>
+          <span className="font-display text-xl font-bold tracking-tight text-[#092A58]">
             Mi Taller
           </span>
         </div>
 
         <div className="my-12 lg:my-0 max-w-md">
-          <p className="text-xs font-medium text-[#565E2E] mb-3">
-            Control operativo para talleres
+          <p className="text-xs font-semibold text-[#087BFF] mb-3">
+            Control operativo industrial
           </p>
           <h1
-            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#010101] leading-tight mb-4"
+            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#092A58] leading-tight mb-4"
             style={{ textWrap: 'balance' }}
           >
             Fórmulas de producción e inventarios en tiempo real
           </h1>
-          <p className="text-base text-[#5D6054] leading-relaxed mb-8">
+          <p className="text-base text-[#4E627E] leading-relaxed mb-8">
             Centraliza tus recetas con costeo automático, escanea códigos de barras,
             revisa tus órdenes de producción desde Google Drive y exporta reportes
             ejecutivos en Excel y PDF.
@@ -59,7 +62,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
             type="button"
             onClick={handleLogin}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-3 w-full sm:w-auto px-6 py-3 text-sm font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] disabled:opacity-60 rounded-md shadow-xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-3 w-full sm:w-auto px-6 py-3 text-sm font-semibold text-[#092A58] bg-white border border-[#C2D4EA] hover:border-[#087BFF] hover:bg-[#EBF3FE]/70 disabled:opacity-60 rounded-xl shadow-[0_10px_28px_-18px_rgba(9,42,88,0.35)] transition-all whitespace-nowrap"
           >
             <svg
               version="1.1"
@@ -83,49 +86,49 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
             </div>
           )}
 
-          <div className="mt-10 pt-6 border-t border-[#A9AD9D]/50 grid grid-cols-3 gap-4 text-xs text-[#5D6054]">
+          <div className="mt-10 pt-6 border-t border-[#DCE6F3] grid grid-cols-3 gap-4 text-xs text-[#4E627E]">
             <div>
-              <div className="font-semibold text-[#010101] mb-1">Recetas y lotes</div>
+              <div className="font-semibold text-[#092A58] mb-1">Recetas y lotes</div>
               <div>Descuento automático por insumo</div>
             </div>
             <div>
-              <div className="font-semibold text-[#010101] mb-1">Código de barras</div>
+              <div className="font-semibold text-[#092A58] mb-1">Código de barras</div>
               <div>Cámara móvil o lector USB</div>
             </div>
             <div>
-              <div className="font-semibold text-[#010101] mb-1">Reportes</div>
+              <div className="font-semibold text-[#092A58] mb-1">Reportes</div>
               <div>Excel multipestaña y PDF</div>
             </div>
           </div>
         </div>
 
-        <div className="text-xs text-[#5D6054]">
+        <div className="text-xs text-[#667A96]">
           Tus datos se sincronizan en tiempo real y permanecen privados en tu cuenta.
         </div>
       </div>
 
-      <div className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-[#010101]">
+      <div className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-[#092A58]">
         {!imgFailed ? (
           <img
             src={HERO_IMAGE}
             alt="Taller de formulación y control de materias primas con báscula de precisión"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover opacity-90"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#3A441E] text-[#EFEFEF] gap-3">
-            <Package className="w-12 h-12" />
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#092A58] via-[#0B3C7D] to-[#087BFF] text-white gap-3">
+            <Package className="w-12 h-12 text-[#48C5FF]" />
             <span className="font-display text-lg font-semibold">Mi Taller</span>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-end p-12">
-          <div className="text-white max-w-md">
-            <p className="text-sm font-medium text-white/95 leading-relaxed">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#092A58]/92 via-[#092A58]/35 to-[#087BFF]/15 flex items-end p-12">
+          <div className="text-white max-w-md bg-[#092A58]/45 backdrop-blur-md border border-white/15 rounded-2xl p-6">
+            <p className="text-sm font-medium text-white leading-relaxed">
               &ldquo;Visibilidad exacta de cada kilo, litro y envase antes de
               lanzar el siguiente lote de producción.&rdquo;
             </p>
-            <p className="text-xs text-white/70 mt-2">
+            <p className="text-xs text-[#48C5FF] mt-2.5 font-medium">
               Inventario · Fórmulas · Reposición · Gerencia
             </p>
           </div>

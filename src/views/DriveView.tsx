@@ -73,7 +73,7 @@ function GoogleGlyph() {
 
 function FileIcon({ mimeType }: { mimeType: string }) {
   if (mimeType === MIME_FOLDER) {
-    return <Folder className="w-4 h-4 text-[#4B5563] shrink-0" />;
+    return <Folder className="w-4 h-4 text-[#4E627E] shrink-0" />;
   }
   if (
     mimeType === MIME_GSHEET ||
@@ -86,7 +86,7 @@ function FileIcon({ mimeType }: { mimeType: string }) {
   if (mimeType === MIME_GDOC || mimeType === MIME_PDF) {
     return <FileText className="w-4 h-4 text-[#1D4ED8] shrink-0" />;
   }
-  return <FileText className="w-4 h-4 text-[#6B7280] shrink-0" />;
+  return <FileText className="w-4 h-4 text-[#667A96] shrink-0" />;
 }
 
 export function DriveView({
@@ -237,17 +237,17 @@ export function DriveView({
 
   if (!driveToken) {
     return (
-      <div className="bg-white border border-[#D4D7CD] rounded-lg p-8 sm:p-10 max-w-2xl">
-        <div className="w-10 h-10 rounded-md bg-[#ECEFE6] text-[#3A441E] flex items-center justify-center mb-5">
+      <div className="bg-white border border-[#DCE6F3] rounded-lg p-8 sm:p-10 max-w-2xl">
+        <div className="w-10 h-10 rounded-md bg-[#EBF3FE] text-[#092A58] flex items-center justify-center mb-5">
           <HardDrive className="w-5 h-5" />
         </div>
-        <h2 className="font-display text-xl font-semibold text-[#111827] mb-2">
+        <h2 className="font-display text-xl font-semibold text-[#092A58] mb-2">
           Conecta tu Google Drive para revisar órdenes de producción
         </h2>
-        <p className="text-sm text-[#4B5563] leading-relaxed mb-6">
+        <p className="text-sm text-[#4E627E] leading-relaxed mb-6">
           Mi Taller accederá en modo de solo lectura a tus archivos de{' '}
-          <strong className="text-[#111827]">Google Drive</strong> y{' '}
-          <strong className="text-[#111827]">Google Sheets</strong> para que
+          <strong className="text-[#092A58]">Google Drive</strong> y{' '}
+          <strong className="text-[#092A58]">Google Sheets</strong> para que
           puedas navegar carpetas, buscar tus órdenes de producción y revisar
           hojas de cálculo, Excel, documentos o PDF sin salir del panel.
         </p>
@@ -256,7 +256,7 @@ export function DriveView({
           type="button"
           onClick={handleConnect}
           disabled={connecting}
-          className="inline-flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-[#1F2937] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] disabled:opacity-60 rounded-md shadow-xs transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-[#092A58] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] disabled:opacity-60 rounded-md shadow-xs transition-colors whitespace-nowrap"
         >
           <GoogleGlyph />
           <span>{connecting ? 'Conectando...' : 'Conectar con Google Drive'}</span>
@@ -275,22 +275,22 @@ export function DriveView({
   return (
     <div className="space-y-4">
       {/* Search & filter bar */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg p-4 space-y-3">
+      <div className="bg-white border border-[#DCE6F3] rounded-lg p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
           <form onSubmit={handleSearchSubmit} className="flex gap-2 flex-1 max-w-xl">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#667A96] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Buscar orden de producción, Detergente, carpeta..."
-                className="w-full pl-9 pr-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-[#C2D4EA] rounded-md focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#092A58]"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
             >
               Buscar
             </button>
@@ -301,7 +301,7 @@ export function DriveView({
               type="button"
               onClick={() => void fetchFiles()}
               disabled={loadingFiles}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#1E3A5F] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${loadingFiles ? 'animate-spin' : ''}`}
@@ -312,7 +312,7 @@ export function DriveView({
               href="https://drive.google.com/drive/home"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#374151] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#1E3A5F] bg-white border border-[#C2D4EA] hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Abrir Drive
@@ -321,7 +321,7 @@ export function DriveView({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-[#F3F4F6] rounded-md overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-[#EBF3FE] rounded-md overflow-x-auto">
             {(
               [
                 { id: 'orders', label: 'Órdenes y fórmulas' },
@@ -337,8 +337,8 @@ export function DriveView({
                 onClick={() => handleFilterClick(t.id)}
                 className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   filterMode === t.id && !activeSearch
-                    ? 'bg-white text-[#111827] shadow-xs'
-                    : 'text-[#4B5563] hover:text-[#111827]'
+                    ? 'bg-white text-[#092A58] shadow-xs'
+                    : 'text-[#4E627E] hover:text-[#092A58]'
                 }`}
               >
                 {t.label}
@@ -349,17 +349,17 @@ export function DriveView({
           {breadcrumbs.length > 1 && !activeSearch && (
             <nav
               aria-label="Ruta de carpeta"
-              className="flex items-center gap-1 text-xs text-[#4B5563] overflow-x-auto"
+              className="flex items-center gap-1 text-xs text-[#4E627E] overflow-x-auto"
             >
               {breadcrumbs.map((crumb, idx) => (
                 <span key={`${crumb.id || 'root'}-${idx}`} className="inline-flex items-center gap-1 shrink-0">
-                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#9CA3AF]" />}
+                  {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#8FA3BC]" />}
                   <button
                     type="button"
                     onClick={() => handleCrumbClick(idx)}
                     className={`hover:text-[#1D4ED8] ${
                       idx === breadcrumbs.length - 1
-                        ? 'font-semibold text-[#111827]'
+                        ? 'font-semibold text-[#092A58]'
                         : ''
                     }`}
                   >
@@ -388,9 +388,9 @@ export function DriveView({
       {/* Split browser + viewer */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Files list */}
-        <div className="xl:col-span-5 bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#D4D7CD] flex items-center justify-between text-xs text-[#4B5563]">
-            <span className="font-medium text-[#111827]">
+        <div className="xl:col-span-5 bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+          <div className="px-4 py-3 border-b border-[#DCE6F3] flex items-center justify-between text-xs text-[#4E627E]">
+            <span className="font-medium text-[#092A58]">
               {activeSearch
                 ? `Resultados para "${activeSearch}"`
                 : currentFolderId
@@ -405,16 +405,16 @@ export function DriveView({
           {loadingFiles ? (
             <div className="p-4 space-y-2.5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-12 bg-[#F3F4F6] rounded animate-pulse" />
+                <div key={i} className="h-12 bg-[#EBF3FE] rounded animate-pulse" />
               ))}
             </div>
           ) : files.length === 0 ? (
             <div className="px-5 py-12 text-center space-y-2">
-              <FolderOpen className="w-7 h-7 text-[#9CA3AF] mx-auto" />
-              <div className="text-sm font-medium text-[#111827]">
+              <FolderOpen className="w-7 h-7 text-[#8FA3BC] mx-auto" />
+              <div className="text-sm font-medium text-[#092A58]">
                 No se encontraron archivos aquí
               </div>
-              <p className="text-xs text-[#6B7280]">
+              <p className="text-xs text-[#667A96]">
                 {filterMode === 'orders' && !activeSearch
                   ? 'Prueba cambiando a "Mi unidad" o buscando por el nombre exacto de tu archivo.'
                   : 'Intenta con otra palabra clave o navega otra carpeta.'}
@@ -423,14 +423,14 @@ export function DriveView({
                 <button
                   type="button"
                   onClick={() => handleFilterClick('all')}
-                  className="mt-2 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#A9AD9D] bg-[#ECEFE6] hover:bg-[#DCE0D3] rounded-md"
+                  className="mt-2 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#C2D4EA] bg-[#EBF3FE] hover:bg-[#D9E9FD] rounded-md"
                 >
                   Explorar Mi unidad
                 </button>
               )}
             </div>
           ) : (
-            <div className="divide-y divide-[#D4D7CD] max-h-[600px] overflow-y-auto">
+            <div className="divide-y divide-[#DCE6F3] max-h-[600px] overflow-y-auto">
               {files.map((file) => {
                 const isSelected = selectedFile?.id === file.id;
                 return (
@@ -439,7 +439,7 @@ export function DriveView({
                     type="button"
                     onClick={() => void handleOpenFile(file)}
                     className={`w-full px-4 py-3 text-left flex items-start justify-between gap-3 transition-colors ${
-                      isSelected ? 'bg-[#ECEFE6]' : 'hover:bg-[#F9FAFB]'
+                      isSelected ? 'bg-[#EBF3FE]' : 'hover:bg-[#F3F7FC]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
@@ -447,10 +447,10 @@ export function DriveView({
                         <FileIcon mimeType={file.mimeType} />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-[#111827] truncate">
+                        <div className="text-sm font-medium text-[#092A58] truncate">
                           {file.name}
                         </div>
-                        <div className="text-xs text-[#6B7280] mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <div className="text-xs text-[#667A96] mt-0.5 flex flex-wrap items-center gap-1.5">
                           <span>{getDriveFileTypeLabel(file.mimeType)}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatDriveDate(file.modifiedTime)}</span>
@@ -466,7 +466,7 @@ export function DriveView({
                       </div>
                     </div>
                     {file.mimeType === MIME_FOLDER && (
-                      <ChevronRight className="w-4 h-4 text-[#9CA3AF] shrink-0 mt-1" />
+                      <ChevronRight className="w-4 h-4 text-[#8FA3BC] shrink-0 mt-1" />
                     )}
                   </button>
                 );
@@ -476,11 +476,11 @@ export function DriveView({
         </div>
 
         {/* File preview panel */}
-        <div className="xl:col-span-7 bg-white border border-[#D4D7CD] rounded-lg overflow-hidden min-h-[420px]">
+        <div className="xl:col-span-7 bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)] min-h-[420px]">
           {!selectedFile ? (
-            <div className="h-[420px] flex flex-col items-center justify-center px-6 text-center text-[#6B7280]">
-              <FileSpreadsheet className="w-8 h-8 text-[#9CA3AF] mb-3" />
-              <div className="text-sm font-medium text-[#111827]">
+            <div className="h-[420px] flex flex-col items-center justify-center px-6 text-center text-[#667A96]">
+              <FileSpreadsheet className="w-8 h-8 text-[#8FA3BC] mb-3" />
+              <div className="text-sm font-medium text-[#092A58]">
                 Selecciona una orden de producción para revisarla
               </div>
               <p className="text-xs mt-1 max-w-sm">
@@ -490,13 +490,13 @@ export function DriveView({
             </div>
           ) : (
             <div className="flex flex-col">
-              <div className="px-5 py-4 border-b border-[#D4D7CD] flex flex-wrap items-start justify-between gap-3">
+              <div className="px-5 py-4 border-b border-[#DCE6F3] flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs text-[#6B7280]">
+                  <div className="text-xs text-[#667A96]">
                     {getDriveFileTypeLabel(selectedFile.mimeType)} ·{' '}
                     {formatDriveDate(selectedFile.modifiedTime)}
                   </div>
-                  <h2 className="font-display text-base font-semibold text-[#111827] truncate mt-0.5">
+                  <h2 className="font-display text-base font-semibold text-[#092A58] truncate mt-0.5">
                     {selectedFile.name}
                   </h2>
                 </div>
@@ -504,9 +504,9 @@ export function DriveView({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#092A58] border border-[#C2D4EA] bg-white hover:bg-[#F3F7FC] rounded-md whitespace-nowrap"
                   >
-                    <Printer className="w-3.5 h-3.5 text-[#3A441E]" />
+                    <Printer className="w-3.5 h-3.5 text-[#092A58]" />
                     Imprimir
                   </button>
                   {selectedFile.webViewLink && (
@@ -514,7 +514,7 @@ export function DriveView({
                       href={selectedFile.webViewLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#A9AD9D] bg-[#ECEFE6] hover:bg-[#DCE0D3] rounded-md whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#C2D4EA] bg-[#EBF3FE] hover:bg-[#D9E9FD] rounded-md whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       Abrir en Drive
@@ -526,7 +526,7 @@ export function DriveView({
               {loadingPreview ? (
                 <div className="p-6 space-y-3">
                   {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="h-6 bg-[#F3F4F6] rounded animate-pulse" />
+                    <div key={i} className="h-6 bg-[#EBF3FE] rounded animate-pulse" />
                   ))}
                 </div>
               ) : previewError ? (
@@ -534,7 +534,7 @@ export function DriveView({
               ) : preview?.kind === 'sheets' ? (
                 <div>
                   {preview.sheets.length > 1 && (
-                    <div className="px-4 py-2 bg-[#F9FAFB] border-b border-[#D4D7CD] flex items-center gap-1 overflow-x-auto">
+                    <div className="px-4 py-2 bg-[#F3F7FC] border-b border-[#DCE6F3] flex items-center gap-1 overflow-x-auto">
                       {preview.sheets.map((s, idx) => (
                         <button
                           key={s.title}
@@ -542,8 +542,8 @@ export function DriveView({
                           onClick={() => setActiveSheetIdx(idx)}
                           className={`px-3 py-1 text-xs font-medium rounded whitespace-nowrap shrink-0 ${
                             activeSheetIdx === idx
-                              ? 'bg-white text-[#111827] border border-[#D1D5DB]'
-                              : 'text-[#4B5563] hover:text-[#111827]'
+                              ? 'bg-white text-[#092A58] border border-[#C2D4EA]'
+                              : 'text-[#4E627E] hover:text-[#092A58]'
                           }`}
                         >
                           {s.title}
@@ -552,37 +552,37 @@ export function DriveView({
                     </div>
                   )}
                   {!activeSheet || activeSheet.rows.length === 0 ? (
-                    <div className="p-10 text-center text-sm text-[#6B7280]">
+                    <div className="p-10 text-center text-sm text-[#667A96]">
                       Esta hoja no contiene datos visibles.
                     </div>
                   ) : (
                     <div className="overflow-auto max-h-[540px]">
                       <table className="w-full text-xs border-collapse">
-                        <thead className="bg-[#F9FAFB] sticky top-0 border-b border-[#D4D7CD]">
+                        <thead className="bg-[#F3F7FC] sticky top-0 border-b border-[#DCE6F3]">
                           <tr>
-                            <th className="px-2 py-2 text-right font-mono text-[#9CA3AF] border-r border-[#D4D7CD] w-10">
+                            <th className="px-2 py-2 text-right font-mono text-[#8FA3BC] border-r border-[#DCE6F3] w-10">
                               #
                             </th>
                             {activeSheet.rows[0].map((header, ci) => (
                               <th
                                 key={ci}
-                                className="px-3 py-2 text-left font-semibold text-[#374151] border-r border-[#D4D7CD] whitespace-nowrap"
+                                className="px-3 py-2 text-left font-semibold text-[#1E3A5F] border-r border-[#DCE6F3] whitespace-nowrap"
                               >
                                 {header || `Col ${ci + 1}`}
                               </th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#D4D7CD]">
+                        <tbody className="divide-y divide-[#DCE6F3]">
                           {activeSheet.rows.slice(1).map((row, ri) => (
-                            <tr key={ri} className="hover:bg-[#F9FAFB]">
-                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#9CA3AF] border-r border-[#D4D7CD]">
+                            <tr key={ri} className="hover:bg-[#F3F7FC]">
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#8FA3BC] border-r border-[#DCE6F3]">
                                 {ri + 2}
                               </td>
                               {row.map((cell, ci) => (
                                 <td
                                   key={ci}
-                                  className="px-3 py-1.5 text-[#111827] border-r border-[#D4D7CD] whitespace-nowrap max-w-[260px] truncate tabular-nums"
+                                  className="px-3 py-1.5 text-[#092A58] border-r border-[#DCE6F3] whitespace-nowrap max-w-[260px] truncate tabular-nums"
                                   title={cell}
                                 >
                                   {cell}
@@ -597,12 +597,12 @@ export function DriveView({
                 </div>
               ) : preview?.kind === 'text' ? (
                 <div className="p-5 max-h-[540px] overflow-auto">
-                  <pre className="text-xs font-mono text-[#1F2937] whitespace-pre-wrap leading-relaxed">
+                  <pre className="text-xs font-mono text-[#092A58] whitespace-pre-wrap leading-relaxed">
                     {preview.text || '(Documento vacío)'}
                   </pre>
                 </div>
               ) : preview?.kind === 'pdf' ? (
-                <div className="bg-[#F3F4F6]">
+                <div className="bg-[#EBF3FE]">
                   <iframe
                     src={preview.blobUrl}
                     title={selectedFile.name}
@@ -610,7 +610,7 @@ export function DriveView({
                   />
                 </div>
               ) : preview?.kind === 'unsupported' ? (
-                <div className="p-10 text-center space-y-3 text-sm text-[#4B5563]">
+                <div className="p-10 text-center space-y-3 text-sm text-[#4E627E]">
                   <p>{preview.reason}</p>
                 </div>
               ) : null}

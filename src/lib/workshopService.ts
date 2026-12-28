@@ -27,6 +27,7 @@ import type {
   CurrencyCode,
   Material,
   MaterialCategory,
+  MaterialLot,
   MovementType,
   Recipe,
   UnitType,
@@ -267,6 +268,31 @@ export async function saveProductionOrderWorkbook(
                     : null,
                 unitCost: safeNonNegative(Number(ex.unitCost) || 0),
               })),
+              rowLotCodes: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.rowLotCodes || {})
+                  .slice(0, 60)
+                  .map(([k, v]) => [clampText(k, 40), clampText(String(v || ''), 60)])
+              ),
+              rowSupplierLots: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.rowSupplierLots || {})
+                  .slice(0, 60)
+                  .map(([k, v]) => [clampText(k, 40), clampText(String(v || ''), 60)])
+              ),
+              rowExpiries: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.rowExpiries || {})
+                  .slice(0, 60)
+                  .map(([k, v]) => [clampText(k, 40), clampText(String(v || ''), 20)])
+              ),
+              rowMaterialIds: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.rowMaterialIds || {})
+                  .slice(0, 60)
+                  .map(([k, v]) => [clampText(k, 40), clampText(String(v || ''), 128)])
+              ),
+              rowReceivedKeys: Object.fromEntries(
+                Object.entries(workbook.purchaseOrder.rowReceivedKeys || {})
+                  .slice(0, 60)
+                  .map(([k, v]) => [clampText(k, 40), clampText(String(v || ''), 80)])
+              ),
             },
           }
         : {}),
@@ -546,13 +572,48 @@ export async function deleteMaterial(id: string): Promise<void> {
   }
 }
 
+export function generateNextMaterialLotCode(
+  existingLotCodes: string[],
+  offset = 0,
+  date: Date = new Date()
+): string {
+  const yy = String(date.getFullYear()).slice(-2);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const prefix = `MP-${yy}${mm}-`;
+  let maxSeq = 0;
+  for (const code of existingLotCodes) {
+    const clean = (code || '').trim().toUpperCase();
+    if (clean.startsWith(prefix)) {
+      const num = parseInt(clean.slice(prefix.length), 10);
+      if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+    }
+  }
+  const next = maxSeq + 1 + offset;
+  return `${prefix}${String(next).padStart(2, '0')}`;
+}
+
+function todayIso(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export async function adjustMaterialStock(
   uid: string,
   material: Material,
   type: 'entrada' | 'salida' | 'ajuste',
   quantityInput: number,
   reference: string,
-  notes: string
+  notes: string,
+  lotOptions?: {
+    lotCode?: string;
+    supplierLot?: string;
+    expiryDate?: string;
+    supplier?: string;
+    selectedLot?: MaterialLot | null;
+  }
 ): Promise<number> {
   const qty = roundNum(Number(quantityInput), 3);
   if (!Number.isFinite(qty) || qty < 0) {
@@ -572,6 +633,11 @@ export async function adjustMaterialStock(
         `Stock insuficiente. Disponible: ${material.stock} ${material.unit}.`
       );
     }
+    if (lotOptions?.selectedLot && qty > lotOptions.selectedLot.availableQty) {
+      throw new Error(
+        `Saldo insuficiente en el lote ${lotOptions.selectedLot.lotCode}. Disponible en lote: ${lotOptions.selectedLot.availableQty} ${material.unit}.`
+      );
+    }
     newStock = safeNonNegative(material.stock - qty);
   } else {
     newStock = safeNonNegative(qty);
@@ -583,10 +649,47 @@ export async function adjustMaterialStock(
   const movId = generateDocId('mov');
   const movRef = doc(db, 'movements', movId);
 
+  let movementLotId = '';
+  let movementLotCode = '';
+
   batch.update(matRef, {
     stock: newStock,
     updatedAt: serverTimestamp(),
   });
+
+  if (type === 'entrada' && (lotOptions?.lotCode?.trim() || lotOptions?.supplierLot?.trim())) {
+    const lotId = generateDocId('mlot');
+    const cleanLotCode =
+      clampText(lotOptions.lotCode || lotOptions.supplierLot || '', 60) || 'MP-SIN-LOTE';
+    movementLotId = lotId;
+    movementLotCode = cleanLotCode;
+    batch.set(doc(db, 'materialLots', lotId), {
+      ownerId: uid,
+      materialId: material.id,
+      materialName: clampText(material.name, 120),
+      sku: clampText(material.sku, 40),
+      lotCode: cleanLotCode,
+      supplierLot: clampText(lotOptions.supplierLot || '', 60),
+      supplier: clampText(lotOptions.supplier || material.supplier || '', 100),
+      poNumber: clampText(reference || '', 40),
+      unit: clampText(material.unit, 20),
+      initialQty: Math.max(0.001, safeNonNegative(movedQty)),
+      availableQty: Math.max(0.001, safeNonNegative(movedQty)),
+      unitCost: safeNonNegative(material.unitCost),
+      receivedDate: todayIso(),
+      expiryDate: clampText(lotOptions.expiryDate || '', 20),
+      notes: clampText(notes || '', 400),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } else if (type === 'salida' && lotOptions?.selectedLot) {
+    movementLotId = lotOptions.selectedLot.id;
+    movementLotCode = lotOptions.selectedLot.lotCode;
+    batch.update(doc(db, 'materialLots', lotOptions.selectedLot.id), {
+      availableQty: safeNonNegative(lotOptions.selectedLot.availableQty - qty),
+      updatedAt: serverTimestamp(),
+    });
+  }
 
   batch.set(movRef, {
     ownerId: uid,
@@ -601,6 +704,8 @@ export async function adjustMaterialStock(
     unitCost: safeNonNegative(material.unitCost),
     reference: clampText(reference || 'Ajuste manual', LIMITS.referenceMax),
     notes: clampText(notes, LIMITS.notesMax),
+    ...(movementLotId ? { lotId: movementLotId } : {}),
+    ...(movementLotCode ? { lotCode: movementLotCode } : {}),
     createdAt: serverTimestamp(),
   });
 
@@ -609,6 +714,204 @@ export async function adjustMaterialStock(
     return newStock;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `materials/${material.id}`);
+  }
+}
+
+export interface PurchaseReceiptItemInput {
+  rowKey: string;
+  materialId: string; // '__new__' to create material on the fly
+  newMaterialName: string;
+  newMaterialCategory: MaterialCategory;
+  newMaterialUnit: UnitType;
+  qty: number;
+  unitCost: number;
+  lotCode: string;
+  supplierLot: string;
+  expiryDate: string;
+  updateUnitCost: boolean;
+}
+
+export async function receivePurchaseOrderItems(
+  uid: string,
+  poNumber: string,
+  supplier: string,
+  receivedDate: string,
+  items: PurchaseReceiptItemInput[],
+  materials: Material[]
+): Promise<{ receivedKeys: Record<string, string>; createdCount: number; lotCount: number }> {
+  if (items.length === 0) {
+    throw new Error('Selecciona al menos un renglón para recibir en inventario.');
+  }
+  const materialsMap = new Map(materials.map((m) => [m.id, m]));
+  const batch = writeBatch(db);
+  const receivedKeys: Record<string, string> = {};
+  let createdCount = 0;
+  let lotCount = 0;
+  const cleanDate = clampText(receivedDate || todayIso(), 20);
+  const cleanPo = clampText(poNumber || 'Compra directa', 40);
+  const cleanSupplier = clampText(supplier || '', 100);
+
+  for (const item of items) {
+    const qty = roundNum(Number(item.qty), 3);
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+    const cost = safeNonNegative(Number(item.unitCost) || 0);
+    const cleanLotCode = clampText(item.lotCode || item.supplierLot || '', 60);
+    if (!cleanLotCode) {
+      throw new Error(`El renglón "${item.newMaterialName}" requiere un lote interno o del proveedor.`);
+    }
+
+    let matId = item.materialId;
+    let matName = item.newMaterialName;
+    let matSku = '';
+    let matUnit: string = item.newMaterialUnit;
+    let prevStock = 0;
+    let nextStock = qty;
+    let nextUnitCost = cost;
+
+    if (matId === '__new__' || !materialsMap.has(matId)) {
+      matId = generateDocId('mat');
+      createdCount += 1;
+      const prefix =
+        item.newMaterialCategory === 'Envase'
+          ? 'EV'
+          : item.newMaterialCategory === 'Aditivo'
+            ? 'AD'
+            : item.newMaterialCategory === 'Insumo'
+              ? 'IN'
+              : 'MP';
+      const slug = (item.newMaterialName || 'MAT')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .toUpperCase()
+        .slice(0, 4) || 'MAT';
+      matSku = `${prefix}-${slug}-${Math.floor(100 + Math.random() * 899)}`;
+      matName = clampText(item.newMaterialName || 'Materia prima', 120);
+      matUnit = item.newMaterialUnit || 'kg';
+      prevStock = 0;
+      nextStock = safeNonNegative(qty);
+      nextUnitCost = cost;
+
+      batch.set(doc(db, 'materials', matId), {
+        ownerId: uid,
+        name: matName,
+        sku: matSku,
+        barcode: '',
+        category: item.newMaterialCategory,
+        unit: matUnit,
+        stock: nextStock,
+        minStock: 0,
+        unitCost: nextUnitCost,
+        supplier: cleanSupplier,
+        location: '',
+        notes: `Creado desde ${cleanPo}`,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      const existing = materialsMap.get(matId)!;
+      matName = existing.name;
+      matSku = existing.sku;
+      matUnit = existing.unit;
+      prevStock = safeNonNegative(existing.stock);
+      nextStock = safeNonNegative(existing.stock + qty);
+      nextUnitCost = item.updateUnitCost && cost > 0 ? cost : existing.unitCost;
+
+      batch.update(doc(db, 'materials', matId), {
+        stock: nextStock,
+        ...(item.updateUnitCost && cost > 0 ? { unitCost: nextUnitCost } : {}),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const lotId = generateDocId('mlot');
+    lotCount += 1;
+    batch.set(doc(db, 'materialLots', lotId), {
+      ownerId: uid,
+      materialId: matId,
+      materialName: clampText(matName, 120),
+      sku: clampText(matSku, 40),
+      lotCode: cleanLotCode,
+      supplierLot: clampText(item.supplierLot || '', 60),
+      supplier: cleanSupplier,
+      poNumber: cleanPo,
+      unit: clampText(matUnit, 20),
+      initialQty: Math.max(0.001, safeNonNegative(qty)),
+      availableQty: Math.max(0.001, safeNonNegative(qty)),
+      unitCost: cost,
+      receivedDate: cleanDate,
+      expiryDate: clampText(item.expiryDate || '', 20),
+      notes: clampText(`Ingreso desde ${cleanPo}`, 400),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const movId = generateDocId('mov');
+    batch.set(doc(db, 'movements', movId), {
+      ownerId: uid,
+      materialId: matId,
+      materialName: clampText(matName, 120),
+      sku: clampText(matSku, 40),
+      type: 'entrada' as MovementType,
+      quantity: Math.max(0.001, safeNonNegative(qty)),
+      unit: clampText(matUnit, 20),
+      previousStock: prevStock,
+      newStock: nextStock,
+      unitCost: cost,
+      reference: clampText(cleanPo, LIMITS.referenceMax),
+      notes: clampText(
+        `Lote ${cleanLotCode}${item.supplierLot ? ` (Prov: ${item.supplierLot})` : ''}`,
+        LIMITS.notesMax
+      ),
+      lotId,
+      lotCode: cleanLotCode,
+      createdAt: serverTimestamp(),
+    });
+
+    receivedKeys[item.rowKey] = `${cleanLotCode} · ${cleanDate}`;
+  }
+
+  if (lotCount === 0) {
+    throw new Error('Ingresa cantidades mayores a cero en al menos un renglón.');
+  }
+
+  try {
+    await batch.commit();
+    return { receivedKeys, createdCount, lotCount };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'materialLots');
+  }
+}
+
+export async function updateMaterialLot(
+  id: string,
+  patch: {
+    supplierLot?: string;
+    expiryDate?: string;
+    notes?: string;
+    availableQty?: number;
+  }
+): Promise<void> {
+  const path = `materialLots/${id}`;
+  try {
+    await updateDoc(doc(db, 'materialLots', id), {
+      ...(patch.supplierLot !== undefined ? { supplierLot: clampText(patch.supplierLot, 60) } : {}),
+      ...(patch.expiryDate !== undefined ? { expiryDate: clampText(patch.expiryDate, 20) } : {}),
+      ...(patch.notes !== undefined ? { notes: clampText(patch.notes, 400) } : {}),
+      ...(patch.availableQty !== undefined ? { availableQty: safeNonNegative(patch.availableQty) } : {}),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteMaterialLot(id: string): Promise<void> {
+  const path = `materialLots/${id}`;
+  try {
+    await deleteDoc(doc(db, 'materialLots', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
   }
 }
 

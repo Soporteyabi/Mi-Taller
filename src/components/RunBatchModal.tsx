@@ -81,25 +81,25 @@ export function RunBatchModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl bg-white border border-[#D4D7CD] rounded-lg my-8"
+        className="mt-modal-in w-full max-w-2xl bg-white border border-[#DCE6F3] rounded-2xl shadow-2xl overflow-hidden my-8"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE6F3] bg-[#F3F7FC]/70">
           <div>
-            <h2 className="font-display text-base font-semibold text-[#111827]">
+            <h2 className="font-display text-base font-bold text-[#092A58]">
               Ejecutar lote de producción
             </h2>
-            <p className="text-xs text-[#6B7280] mt-0.5">
+            <p className="text-xs text-[#4E627E] mt-0.5">
               {recipe.code} · {recipe.name}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6B7280] hover:text-[#111827] rounded-md"
+            className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg"
             aria-label="Cerrar"
           >
             <X className="w-4 h-4" />
@@ -109,7 +109,7 @@ export function RunBatchModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <div>
-              <label className="block text-xs font-medium text-[#374151] mb-1.5">
+              <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
                 Número de lotes (multiplicador)
               </label>
               <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export function RunBatchModal({
                   required
                   value={multiplier}
                   onChange={(e) => setMultiplier(e.target.value)}
-                  className="w-28 px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+                  className="w-28 px-3 py-2 text-sm font-mono tabular-nums text-[#092A58] border border-[#C2D4EA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]"
                 />
                 <div className="flex items-center gap-1">
                   {['0.5', '1', '2', '5'].map((preset) => (
@@ -128,10 +128,10 @@ export function RunBatchModal({
                       key={preset}
                       type="button"
                       onClick={() => setMultiplier(preset)}
-                      className={`px-2.5 py-1.5 text-xs font-mono rounded border transition-colors ${
+                      className={`px-2.5 py-1.5 text-xs font-mono font-semibold rounded-lg border transition-colors ${
                         multiplier === preset
-                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                          : 'bg-white text-[#374151] border-[#D4D7CD] hover:bg-[#F3F4F6]'
+                          ? 'bg-[#087BFF] text-white border-[#087BFF]'
+                          : 'bg-white text-[#4E627E] border-[#C2D4EA] hover:bg-[#EBF3FE] hover:text-[#092A58]'
                       }`}
                     >
                       {preset}×
@@ -141,49 +141,49 @@ export function RunBatchModal({
               </div>
             </div>
 
-            <div className="px-4 py-2.5 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs flex items-center justify-between">
-              <span className="text-[#6B7280]">Rendimiento estimado</span>
-              <span className="font-mono tabular-nums text-sm font-semibold text-[#111827]">
+            <div className="px-4 py-2.5 bg-[#F3F7FC] border border-[#DCE6F3] rounded-xl text-xs flex items-center justify-between">
+              <span className="text-[#4E627E]">Rendimiento estimado</span>
+              <span className="font-mono tabular-nums text-sm font-bold text-[#092A58]">
                 {formatNumber(producedQty)} {recipe.yieldUnit}
               </span>
             </div>
           </div>
 
-          <div className="border border-[#D4D7CD] rounded-md overflow-hidden">
+          <div className="border border-[#DCE6F3] rounded-xl overflow-hidden">
             <table className="w-full text-xs">
-              <thead className="bg-[#F9FAFB] border-b border-[#D4D7CD] text-[#4B5563]">
+              <thead className="bg-[#092A58] text-white">
                 <tr>
-                  <th className="text-left font-medium px-3 py-2">Insumo</th>
-                  <th className="text-right font-medium px-3 py-2">Requerido</th>
-                  <th className="text-right font-medium px-3 py-2">Disponible</th>
-                  <th className="text-right font-medium px-3 py-2">Costo</th>
-                  <th className="text-right font-medium px-3 py-2">Estado</th>
+                  <th className="text-left font-semibold px-3 py-2.5">Insumo</th>
+                  <th className="text-right font-semibold px-3 py-2.5">Requerido</th>
+                  <th className="text-right font-semibold px-3 py-2.5">Disponible</th>
+                  <th className="text-right font-semibold px-3 py-2.5">Costo</th>
+                  <th className="text-right font-semibold px-3 py-2.5">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4D7CD]">
+              <tbody className="divide-y divide-[#DCE6F3]">
                 {requirements.map((row) => (
-                  <tr key={row.materialId}>
+                  <tr key={row.materialId} className="hover:bg-[#F3F7FC]/60">
                     <td className="px-3 py-2.5">
-                      <div className="font-medium text-[#111827]">{row.name}</div>
-                      <div className="font-mono text-[#6B7280]">{row.sku}</div>
+                      <div className="font-medium text-[#092A58]">{row.name}</div>
+                      <div className="font-mono text-[#667A96]">{row.sku}</div>
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#111827]">
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#092A58]">
                       {formatNumber(row.needed)} {row.unit}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#4B5563]">
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#4E627E]">
                       {formatNumber(row.available)} {row.unit}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#111827]">
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#092A58]">
                       {formatCurrency(row.lineCost, currency)}
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       {row.enough ? (
-                        <span className="inline-flex items-center gap-1 text-[#15803D] font-medium whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[#15803D] font-semibold whitespace-nowrap">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           OK
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[#B91C1C] font-medium whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 text-[#B91C1C] font-semibold whitespace-nowrap">
                           <AlertTriangle className="w-3.5 h-3.5" />
                           Falta stock
                         </span>
@@ -195,29 +195,29 @@ export function RunBatchModal({
             </table>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
+          <div className="grid grid-cols-3 gap-4 px-4 py-3 bg-[#F3F7FC] border border-[#DCE6F3] rounded-xl text-xs">
             <div>
-              <div className="text-[#6B7280]">Materiales</div>
-              <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
+              <div className="text-[#4E627E]">Materiales</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#092A58] mt-0.5">
                 {formatCurrency(totalMaterialsCost, currency)}
               </div>
             </div>
             <div>
-              <div className="text-[#6B7280]">Mano de obra</div>
-              <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
+              <div className="text-[#4E627E]">Mano de obra</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#092A58] mt-0.5">
                 {formatCurrency(laborCost, currency)}
               </div>
             </div>
             <div>
-              <div className="text-[#6B7280]">Costo total lote</div>
-              <div className="font-mono tabular-nums text-sm font-semibold text-[#1D4ED8] mt-0.5">
+              <div className="text-[#4E627E]">Costo total lote</div>
+              <div className="font-mono tabular-nums text-sm font-bold text-[#087BFF] mt-0.5">
                 {formatCurrency(totalCost, currency)}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
               Notas del lote (opcional)
             </label>
             <input
@@ -226,7 +226,7 @@ export function RunBatchModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Orden de cliente #402, turno mañana"
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
+              className="w-full px-3.5 py-2 text-sm text-[#092A58] border border-[#C2D4EA] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#087BFF]/25 focus:border-[#087BFF]"
             />
           </div>
 
@@ -237,18 +237,18 @@ export function RunBatchModal({
           )}
           {error && <p className="text-xs text-[#B91C1C] font-medium">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4D7CD]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE6F3]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-[#4E627E] hover:bg-[#F3F7FC] hover:text-[#092A58] rounded-xl whitespace-nowrap"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={running || !canRun}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-50 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold mt-btn-primary disabled:opacity-50 rounded-xl whitespace-nowrap"
             >
               {running ? 'Procesando...' : 'Ejecutar lote y descontar'}
             </button>

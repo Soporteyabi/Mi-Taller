@@ -95,6 +95,11 @@ export interface PurchaseOrderData {
   packagingStock: Record<string, number | null>;
   packagingUnitCostOverride: Record<string, number | null>;
   extraItems: PurchaseExtraItem[];
+  rowLotCodes?: Record<string, string>;
+  rowSupplierLots?: Record<string, string>;
+  rowExpiries?: Record<string, string>;
+  rowMaterialIds?: Record<string, string>;
+  rowReceivedKeys?: Record<string, string>;
 }
 
 export interface ProcessStep {
@@ -266,6 +271,11 @@ export const DEFAULT_PURCHASE_ORDER: PurchaseOrderData = {
   packagingStock: {},
   packagingUnitCostOverride: {},
   extraItems: [],
+  rowLotCodes: {},
+  rowSupplierLots: {},
+  rowExpiries: {},
+  rowMaterialIds: {},
+  rowReceivedKeys: {},
 };
 
 export const DEFAULT_PROCESS_LOG: ProcessLogData = {
@@ -811,6 +821,11 @@ export interface PurchaseOrderRow {
   subtotal: number;
   isExtra?: boolean;
   extraId?: string;
+  lotCode?: string;
+  supplierLot?: string;
+  expiryDate?: string;
+  materialId?: string;
+  receivedInfo?: string;
 }
 
 export interface ComputedPurchaseOrder {
@@ -867,6 +882,11 @@ export function computePurchaseOrder(
       unitCost,
       hasCostOverride,
       subtotal: toBuy * unitCost,
+      lotCode: po.rowLotCodes?.[key] || '',
+      supplierLot: po.rowSupplierLots?.[key] || '',
+      expiryDate: po.rowExpiries?.[key] || '',
+      materialId: po.rowMaterialIds?.[key] || '',
+      receivedInfo: po.rowReceivedKeys?.[key] || '',
     };
   };
 
@@ -944,6 +964,11 @@ export function computePurchaseOrder(
       subtotal: toBuy * extra.unitCost,
       isExtra: true,
       extraId: extra.id,
+      lotCode: po.rowLotCodes?.[`extra-${extra.id}`] || '',
+      supplierLot: po.rowSupplierLots?.[`extra-${extra.id}`] || '',
+      expiryDate: po.rowExpiries?.[`extra-${extra.id}`] || '',
+      materialId: po.rowMaterialIds?.[`extra-${extra.id}`] || '',
+      receivedInfo: po.rowReceivedKeys?.[`extra-${extra.id}`] || '',
     });
   }
 
@@ -974,6 +999,11 @@ export function computePurchaseOrder(
       unitCost,
       hasCostOverride,
       subtotal: toBuy * unitCost,
+      lotCode: po.rowLotCodes?.[p.id] || '',
+      supplierLot: po.rowSupplierLots?.[p.id] || '',
+      expiryDate: po.rowExpiries?.[p.id] || '',
+      materialId: po.rowMaterialIds?.[p.id] || '',
+      receivedInfo: po.rowReceivedKeys?.[p.id] || '',
     };
   });
 
@@ -994,6 +1024,11 @@ export function computePurchaseOrder(
       subtotal: toBuy * extra.unitCost,
       isExtra: true,
       extraId: extra.id,
+      lotCode: po.rowLotCodes?.[`extra-${extra.id}`] || '',
+      supplierLot: po.rowSupplierLots?.[`extra-${extra.id}`] || '',
+      expiryDate: po.rowExpiries?.[`extra-${extra.id}`] || '',
+      materialId: po.rowMaterialIds?.[`extra-${extra.id}`] || '',
+      receivedInfo: po.rowReceivedKeys?.[`extra-${extra.id}`] || '',
     });
   }
 
@@ -1220,7 +1255,7 @@ export function exportPurchaseOrderExcel(
     ['Litros a producir', `${fmtNum(meta.targetLiters, 1)} L`, 'Aceite base', order.selectedOil.name],
     [],
     ['1. INSUMOS'],
-    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/kg)', 'Subtotal ($)'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Lote int.', 'Lote prov.', 'Vence', 'Costo unit. ($/kg)', 'Subtotal ($)'],
     ...computedPo.insumoRows.map((r) => [
       r.num,
       r.description,
@@ -1228,13 +1263,16 @@ export function exportPurchaseOrderExcel(
       Number(r.required.toFixed(3)),
       r.inStock !== null ? Number(r.inStock.toFixed(3)) : '',
       Number(r.toBuy.toFixed(3)),
+      r.lotCode || '',
+      r.supplierLot || '',
+      r.expiryDate || '',
       Number(r.unitCost.toFixed(2)),
       Math.round(r.subtotal),
     ]),
-    ['', '', '', '', '', '', 'Subtotal insumos', Math.round(computedPo.subtotalInsumos)],
+    ['', '', '', '', '', '', '', '', '', 'Subtotal insumos', Math.round(computedPo.subtotalInsumos)],
     [],
     ['2. EMPAQUE'],
-    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Costo unit. ($/u)', 'Subtotal ($)'],
+    ['#', 'Descripción', 'Unid.', 'Requerido', 'En existencia', 'A comprar', 'Lote int.', 'Lote prov.', 'Vence', 'Costo unit. ($/u)', 'Subtotal ($)'],
     ...computedPo.empaqueRows.map((r) => [
       r.num,
       r.description,
@@ -1242,17 +1280,20 @@ export function exportPurchaseOrderExcel(
       Number(r.required.toFixed(2)),
       r.inStock !== null ? Number(r.inStock.toFixed(2)) : '',
       Number(r.toBuy.toFixed(2)),
+      r.lotCode || '',
+      r.supplierLot || '',
+      r.expiryDate || '',
       Number(r.unitCost.toFixed(2)),
       Math.round(r.subtotal),
     ]),
-    ['', '', '', '', '', '', 'Subtotal empaque', Math.round(computedPo.subtotalEmpaque)],
+    ['', '', '', '', '', '', '', '', '', 'Subtotal empaque', Math.round(computedPo.subtotalEmpaque)],
     [],
-    ['TOTAL ESTIMADO DE LA COMPRA', '', '', '', '', '', '', Math.round(computedPo.totalEstimated)],
+    ['TOTAL ESTIMADO DE LA COMPRA', '', '', '', '', '', '', '', '', '', Math.round(computedPo.totalEstimated)],
     [],
     ['Observaciones', po.observations],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 6 }, { wch: 42 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 14 }];
+  ws['!cols'] = [{ wch: 6 }, { wch: 38 }, { wch: 8 }, { wch: 11 }, { wch: 13 }, { wch: 11 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 14 }];
   XLSX.utils.book_append_sheet(wb, ws, 'Orden de Compra');
   const tag = (po.poNumber || meta.orderNumber).replace(/[^A-Za-z0-9\-]/g, '');
   XLSX.writeFile(wb, `Orden_Compra_${tag}_${fmtNum(meta.targetLiters, 0)}L.xlsx`);
@@ -1300,7 +1341,7 @@ export function exportPurchaseOrderPdf(
 
   autoTable(doc, {
     startY: y,
-    head: [['#', '1. INSUMOS', 'Unid.', 'Req.', 'Exist.', 'A comprar', '$/kg', 'Subtotal ($)']],
+    head: [['#', '1. INSUMOS', 'Unid.', 'Req.', 'Exist.', 'Compra', 'Lote int. / prov.', '$/kg', 'Subtotal']],
     body: computedPo.insumoRows.map((r) => [
       r.num,
       r.description,
@@ -1308,22 +1349,24 @@ export function exportPurchaseOrderPdf(
       fmtNum(r.required, 3),
       r.inStock !== null ? fmtNum(r.inStock, 3) : '',
       fmtNum(r.toBuy, 3),
+      [r.lotCode, r.supplierLot, r.expiryDate ? `V:${r.expiryDate}` : ''].filter(Boolean).join(' · ') || '—',
       fmtMoney(r.unitCost),
       fmtMoneyRound(r.subtotal),
     ]),
-    foot: [['', '', '', '', '', '', 'Subtotal insumos', fmtMoneyRound(computedPo.subtotalInsumos)]],
+    foot: [['', '', '', '', '', '', '', 'Subtotal insumos', fmtMoneyRound(computedPo.subtotalInsumos)]],
     theme: 'grid',
-    headStyles: { fillColor: [15, 76, 92], fontSize: 7.8 },
-    bodyStyles: { fontSize: 7.7 },
-    footStyles: { fillColor: [230, 240, 242], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
+    headStyles: { fillColor: [9, 42, 88], fontSize: 7.4 },
+    bodyStyles: { fontSize: 7.2 },
+    footStyles: { fillColor: [235, 243, 254], textColor: [9, 42, 88], fontStyle: 'bold', fontSize: 7.6 },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 8 },
-      2: { halign: 'center', cellWidth: 11 },
-      3: { halign: 'right', cellWidth: 15 },
-      4: { halign: 'right', cellWidth: 15 },
-      5: { halign: 'right', cellWidth: 16 },
-      6: { halign: 'right', cellWidth: 21 },
-      7: { halign: 'right', cellWidth: 22 },
+      0: { halign: 'center', cellWidth: 7 },
+      2: { halign: 'center', cellWidth: 10 },
+      3: { halign: 'right', cellWidth: 13 },
+      4: { halign: 'right', cellWidth: 12 },
+      5: { halign: 'right', cellWidth: 13 },
+      6: { cellWidth: 28 },
+      7: { halign: 'right', cellWidth: 18 },
+      8: { halign: 'right', cellWidth: 19 },
     },
     margin: { left: 14, right: 14 },
   });
@@ -1332,7 +1375,7 @@ export function exportPurchaseOrderPdf(
 
   autoTable(doc, {
     startY: y,
-    head: [['#', '2. EMPAQUE', 'Unid.', 'Req.', 'Exist.', 'A comprar', '$/u', 'Subtotal ($)']],
+    head: [['#', '2. EMPAQUE', 'Unid.', 'Req.', 'Exist.', 'Compra', 'Lote int. / prov.', '$/u', 'Subtotal']],
     body: computedPo.empaqueRows.map((r) => [
       r.num,
       r.description,
@@ -1340,22 +1383,24 @@ export function exportPurchaseOrderPdf(
       fmtNum(r.required, 0),
       r.inStock !== null ? fmtNum(r.inStock, 0) : '',
       fmtNum(r.toBuy, 0),
+      [r.lotCode, r.supplierLot, r.expiryDate ? `V:${r.expiryDate}` : ''].filter(Boolean).join(' · ') || '—',
       r.unitCost > 0 ? fmtMoney(r.unitCost) : '—',
       r.subtotal > 0 ? fmtMoneyRound(r.subtotal) : '—',
     ]),
-    foot: [['', '', '', '', '', '', 'Subtotal empaque', fmtMoneyRound(computedPo.subtotalEmpaque)]],
+    foot: [['', '', '', '', '', '', '', 'Subtotal empaque', fmtMoneyRound(computedPo.subtotalEmpaque)]],
     theme: 'grid',
-    headStyles: { fillColor: [15, 76, 92], fontSize: 7.8 },
-    bodyStyles: { fontSize: 7.8 },
-    footStyles: { fillColor: [230, 240, 242], textColor: [17, 24, 39], fontStyle: 'bold', fontSize: 8 },
+    headStyles: { fillColor: [9, 42, 88], fontSize: 7.4 },
+    bodyStyles: { fontSize: 7.2 },
+    footStyles: { fillColor: [235, 243, 254], textColor: [9, 42, 88], fontStyle: 'bold', fontSize: 7.6 },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 8 },
-      2: { halign: 'center', cellWidth: 11 },
-      3: { halign: 'right', cellWidth: 15 },
-      4: { halign: 'right', cellWidth: 15 },
-      5: { halign: 'right', cellWidth: 16 },
-      6: { halign: 'right', cellWidth: 21 },
-      7: { halign: 'right', cellWidth: 22 },
+      0: { halign: 'center', cellWidth: 7 },
+      2: { halign: 'center', cellWidth: 10 },
+      3: { halign: 'right', cellWidth: 13 },
+      4: { halign: 'right', cellWidth: 12 },
+      5: { halign: 'right', cellWidth: 13 },
+      6: { cellWidth: 28 },
+      7: { halign: 'right', cellWidth: 18 },
+      8: { halign: 'right', cellWidth: 19 },
     },
     margin: { left: 14, right: 14 },
   });

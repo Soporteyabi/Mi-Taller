@@ -308,8 +308,8 @@ export function LabGuideView({
   return (
     <div className="space-y-5 print-container">
       {/* Header Banner + Sub-Tabs */}
-      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+        <div className="bg-[#092A58] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-lg font-bold tracking-tight truncate">
               {headerTitle}
@@ -330,7 +330,7 @@ export function LabGuideView({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#092A58] bg-white hover:bg-[#EBF3FE] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar'}
@@ -369,7 +369,7 @@ export function LabGuideView({
                 );
                 onNotify('PDF descargado correctamente.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#092A58] hover:bg-[#0066DB] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -387,7 +387,7 @@ export function LabGuideView({
         </div>
 
         {/* Underline Tabs */}
-        <div className="px-5 bg-white border-b border-[#D4D7CD] no-print">
+        <div className="px-5 bg-white border-b border-[#DCE6F3] no-print">
           <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Secciones de laboratorio">
             {(
               [
@@ -405,8 +405,8 @@ export function LabGuideView({
                   onClick={() => setActiveTab(tab.id)}
                   className={`py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                     active
-                      ? 'border-[#3A441E] text-[#3A441E]'
-                      : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+                      ? 'border-[#092A58] text-[#092A58]'
+                      : 'border-transparent text-[#667A96] hover:text-[#092A58]'
                   }`}
                 >
                   {tab.label}
@@ -421,8 +421,8 @@ export function LabGuideView({
           TAB 1: CRITERIOS (Captura 1)
          ================================================================ */}
       {activeTab === 'criterios' && (
-        <div className="biorg-enter bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-          <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+        <div className="biorg-enter bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+          <div className="bg-[#092A58] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
             <span>Criterios de aceptación ({lab.criteria.length})</span>
             <button
               type="button"
@@ -435,7 +435,7 @@ export function LabGuideView({
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
+              <thead className="bg-[#EBF3FE] text-[#092A58] border-b border-[#C2D4EA]">
                 <tr>
                   <th className="text-left font-semibold px-3 py-2.5 min-w-[200px]">Criterio</th>
                   <th className="text-left font-semibold px-3 py-2.5 min-w-[155px]">
@@ -451,11 +451,11 @@ export function LabGuideView({
                   <th className="w-8 no-print" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4D7CD]">
+              <tbody className="divide-y divide-[#DCE6F3]">
                 {lab.criteria.map((c) => (
                   <tr
                     key={c.id}
-                    className={c.isExample ? 'bg-[#F9FAFB] italic' : 'hover:bg-[#F9FAFB]'}
+                    className={c.isExample ? 'bg-[#F3F7FC] italic' : 'hover:bg-[#F3F7FC]'}
                   >
                     <td className="px-3 py-2">
                       <input
@@ -465,7 +465,7 @@ export function LabGuideView({
                           updateCriterion(c.id, { criterion: e.target.value })
                         }
                         className={`w-full bg-transparent text-xs focus:outline-none ${
-                          c.isExample ? 'text-[#4B5563] italic' : 'font-semibold text-[#111827]'
+                          c.isExample ? 'text-[#4E627E] italic' : 'font-semibold text-[#092A58]'
                         }`}
                       />
                     </td>
@@ -491,7 +491,7 @@ export function LabGuideView({
                         onChange={(e) =>
                           updateCriterion(c.id, { method: e.target.value })
                         }
-                        className="w-full bg-transparent text-xs text-[#111827] focus:outline-none"
+                        className="w-full bg-transparent text-xs text-[#092A58] focus:outline-none"
                       />
                     </td>
                     <td className="px-3 py-2">
@@ -501,7 +501,7 @@ export function LabGuideView({
                         onChange={(e) =>
                           updateCriterion(c.id, { howToMeasure: e.target.value })
                         }
-                        className="w-full bg-transparent text-xs text-[#374151] focus:outline-none"
+                        className="w-full bg-transparent text-xs text-[#1E3A5F] focus:outline-none"
                       />
                     </td>
                     <td className="px-3 py-2">
@@ -512,14 +512,14 @@ export function LabGuideView({
                         onChange={(e) =>
                           updateCriterion(c.id, { notes: e.target.value })
                         }
-                        className="w-full bg-transparent text-xs italic text-[#4B5563] focus:outline-none"
+                        className="w-full bg-transparent text-xs italic text-[#4E627E] focus:outline-none"
                       />
                     </td>
                     <td className="px-1 py-2 text-center no-print">
                       <button
                         type="button"
                         onClick={() => removeCriterion(c.id)}
-                        className="p-1 text-[#9CA3AF] hover:text-[#B91C1C]"
+                        className="p-1 text-[#8FA3BC] hover:text-[#B91C1C]"
                         aria-label={`Eliminar ${c.criterion}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -538,9 +538,9 @@ export function LabGuideView({
          ================================================================ */}
       {activeTab === 'ensayos' && (
         <div className="space-y-4 biorg-enter">
-          <div className="bg-white border border-[#D4D7CD] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="bg-white border border-[#DCE6F3] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
-              <label className="font-semibold text-[#111827]">
+              <label className="font-semibold text-[#092A58]">
                 Masa de aceite por ensayo (g)
               </label>
               <input
@@ -555,24 +555,24 @@ export function LabGuideView({
                 }}
                 className="w-24 px-2.5 py-1 font-mono tabular-nums font-bold text-right text-[#1D4ED8] bg-[#FEF9C3] border border-[#FDE047] rounded focus:outline-none"
               />
-              <span className="text-[#6B7280] hidden sm:inline">
+              <span className="text-[#667A96] hidden sm:inline">
                 Pureza KOH: <strong className="font-mono">{fmtNum(kohPurityPct, 1)}%</strong> · Lejía: <strong className="font-mono">{fmtNum(lyeConcPct, 0)}%</strong>
               </span>
             </div>
             <button
               type="button"
               onClick={addTrial}
-              className="no-print inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#2B3315] rounded"
+              className="no-print inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#092A58] hover:bg-[#072044] rounded"
             >
               <Plus className="w-3.5 h-3.5" />
               Agregar ensayo
             </button>
           </div>
 
-          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
             <div className="overflow-x-auto">
               <table className="w-full text-[11px]">
-                <thead className="bg-[#3A441E] text-white">
+                <thead className="bg-[#092A58] text-white">
                   <tr>
                     <th className="text-left font-semibold px-2.5 py-2.5 w-14">Ensayo</th>
                     <th className="text-left font-semibold px-2.5 py-2.5 min-w-[135px]">
@@ -615,15 +615,15 @@ export function LabGuideView({
                     <th className="w-7 no-print" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D4D7CD]">
+                <tbody className="divide-y divide-[#DCE6F3]">
                   {computedTrials.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#F9FAFB]">
+                    <tr key={t.id} className="hover:bg-[#F3F7FC]">
                       <td className="px-2 py-1.5">
                         <input
                           type="text"
                           value={t.code}
                           onChange={(e) => updateTrial(t.id, { code: e.target.value })}
-                          className="w-11 font-mono font-bold text-[#111827] bg-transparent focus:outline-none"
+                          className="w-11 font-mono font-bold text-[#092A58] bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-2 py-1.5">
@@ -688,22 +688,22 @@ export function LabGuideView({
                           className="w-12 text-right font-mono tabular-nums text-[#1D4ED8] bg-transparent focus:outline-none"
                         />
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#111827]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#092A58]">
                         {fmtNum(t.oilG, 0)}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-semibold text-[#092A58]">
                         {fmtNum(t.kohCommercialG, 1)}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#111827]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#092A58]">
                         {fmtNum(t.waterLyeG, 0)}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#111827]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums text-[#092A58]">
                         {t.ethanol96G > 0 ? fmtNum(t.ethanol96G, 0) : '-'}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-semibold text-[#111827]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-semibold text-[#092A58]">
                         {fmtNum(t.waterToAddG, 0)}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-bold text-[#3A441E]">
+                      <td className="px-2 py-1.5 text-right font-mono tabular-nums font-bold text-[#092A58]">
                         {fmtNum(t.finalMassG, 0)}
                       </td>
                       <td
@@ -727,7 +727,7 @@ export function LabGuideView({
                         <button
                           type="button"
                           onClick={() => removeTrial(t.id)}
-                          className="p-0.5 text-[#9CA3AF] hover:text-[#B91C1C]"
+                          className="p-0.5 text-[#8FA3BC] hover:text-[#B91C1C]"
                           aria-label={`Eliminar ${t.code}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -740,8 +740,8 @@ export function LabGuideView({
             </div>
           </div>
 
-          <div className="bg-white border border-[#D4D7CD] rounded-lg p-4 text-[11px] text-[#374151] italic space-y-1">
-            <div className="font-bold not-italic text-[#111827]">Notas</div>
+          <div className="bg-white border border-[#DCE6F3] rounded-lg p-4 text-[11px] text-[#1E3A5F] italic space-y-1">
+            <div className="font-bold not-italic text-[#092A58]">Notas</div>
             <p>Cada ensayo usa un solo aceite. Si cambias otra variable además de la de la ronda, no sabrás cuál causó el resultado.</p>
             <p>Agua a agregar = agua total para llegar a la concentración elegida, menos el agua de la lejía y la impureza del KOH. Se añade por etapas, pesando.</p>
             <p>Antes de juzgar si saponificó, retira el alcohol: con alcohol dentro el aceite sin reaccionar también se ve transparente.</p>
@@ -753,12 +753,12 @@ export function LabGuideView({
           TAB 3: MEDICIONES (Captura 3)
          ================================================================ */}
       {activeTab === 'mediciones' && (
-        <div className="biorg-enter bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="biorg-enter bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
           <div className="overflow-x-auto">
             <table className="w-full text-[11px]">
-              <thead className="bg-[#3A441E] text-white">
+              <thead className="bg-[#092A58] text-white">
                 <tr>
-                  <th className="text-left font-semibold px-2.5 py-2.5 w-14 sticky left-0 bg-[#3A441E]">
+                  <th className="text-left font-semibold px-2.5 py-2.5 w-14 sticky left-0 bg-[#092A58]">
                     Ensayo
                   </th>
                   <th className="text-left font-semibold px-2 py-2.5 min-w-[78px]">pH (1:10)</th>
@@ -776,10 +776,10 @@ export function LabGuideView({
                   <th className="text-left font-semibold px-2.5 py-2.5 min-w-[155px]">Decisión / notas</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D4D7CD]">
+              <tbody className="divide-y divide-[#DCE6F3]">
                 {syncedMeasurements.map((m) => (
                   <tr key={m.trialId}>
-                    <td className="px-2.5 py-2 font-mono font-bold text-[#111827] bg-white sticky left-0 border-r border-[#D4D7CD]">
+                    <td className="px-2.5 py-2 font-mono font-bold text-[#092A58] bg-white sticky left-0 border-r border-[#DCE6F3]">
                       {m.code}
                     </td>
                     {(
@@ -853,8 +853,8 @@ export function LabGuideView({
          ================================================================ */}
       {activeTab === 'guia' && (
         <div className="space-y-5 biorg-enter">
-          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#D4D7CD] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white border border-[#DCE6F3] rounded-2xl overflow-hidden shadow-[0_8px_24px_-18px_rgba(9,42,88,0.18)]">
+            <div className="px-5 py-4 border-b border-[#DCE6F3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <input
                 type="text"
                 value={lab.washingGuide.title}
@@ -863,21 +863,21 @@ export function LabGuideView({
                     washingGuide: { ...lab.washingGuide, title: e.target.value },
                   })
                 }
-                className="flex-1 font-display text-lg font-bold text-[#111827] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                className="flex-1 font-display text-lg font-bold text-[#092A58] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={addWashRow}
-                className="no-print inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#2B3315] rounded shrink-0"
+                className="no-print inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-[#092A58] hover:bg-[#072044] rounded shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar carga
               </button>
             </div>
 
-            <div className="divide-y divide-[#D4D7CD]">
+            <div className="divide-y divide-[#DCE6F3]">
               {lab.washingGuide.rows.map((r) => (
-                <div key={r.id} className="p-5 flex items-start justify-between gap-4 hover:bg-[#F9FAFB]">
+                <div key={r.id} className="p-5 flex items-start justify-between gap-4 hover:bg-[#F3F7FC]">
                   <div className="flex-1 space-y-1.5">
                     <input
                       type="text"
@@ -885,7 +885,7 @@ export function LabGuideView({
                       onChange={(e) =>
                         updateWashRow(r.id, { loadTitle: e.target.value })
                       }
-                      className="w-full text-sm font-bold text-[#3A441E] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
+                      className="w-full text-sm font-bold text-[#092A58] bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
                     />
                     <textarea
                       rows={2}
@@ -893,13 +893,13 @@ export function LabGuideView({
                       onChange={(e) =>
                         updateWashRow(r.id, { instruction: e.target.value })
                       }
-                      className="w-full text-sm text-[#111827] leading-relaxed bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none resize-y"
+                      className="w-full text-sm text-[#092A58] leading-relaxed bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none resize-y"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => removeWashRow(r.id)}
-                    className="no-print p-1.5 text-[#9CA3AF] hover:text-[#B91C1C] shrink-0"
+                    className="no-print p-1.5 text-[#8FA3BC] hover:text-[#B91C1C] shrink-0"
                     aria-label={`Eliminar ${r.loadTitle}`}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -909,8 +909,8 @@ export function LabGuideView({
             </div>
           </div>
 
-          <div className="bg-[#ECEFE6] border border-[#BFD5DA] rounded-lg p-5 space-y-2">
-            <div className="flex items-center gap-2 text-[#3A441E]">
+          <div className="bg-[#EBF3FE] border border-[#B9D4F5] rounded-lg p-5 space-y-2">
+            <div className="flex items-center gap-2 text-[#092A58]">
               <Lightbulb className="w-5 h-5 shrink-0" />
               <input
                 type="text"
@@ -920,7 +920,7 @@ export function LabGuideView({
                     washingGuide: { ...lab.washingGuide, tipTitle: e.target.value },
                   })
                 }
-                className="flex-1 font-display text-base font-bold text-[#3A441E] bg-transparent border-b border-transparent focus:border-[#3A441E] focus:outline-none"
+                className="flex-1 font-display text-base font-bold text-[#092A58] bg-transparent border-b border-transparent focus:border-[#092A58] focus:outline-none"
               />
             </div>
             <textarea
@@ -931,7 +931,7 @@ export function LabGuideView({
                   washingGuide: { ...lab.washingGuide, tipBody: e.target.value },
                 })
               }
-              className="w-full text-sm text-[#111827] leading-relaxed bg-transparent focus:outline-none resize-y"
+              className="w-full text-sm text-[#092A58] leading-relaxed bg-transparent focus:outline-none resize-y"
             />
           </div>
         </div>
