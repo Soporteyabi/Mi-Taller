@@ -24,6 +24,7 @@ import { DriveView } from './views/DriveView';
 import { InventoryView } from './views/InventoryView';
 import { LabGuideView } from './views/LabGuideView';
 import { MasterFormulaView } from './views/MasterFormulaView';
+import { OrderHistoryView } from './views/OrderHistoryView';
 import { ProcessView } from './views/ProcessView';
 import { PurchaseOrderView } from './views/PurchaseOrderView';
 import { RecipesView } from './views/RecipesView';
@@ -43,6 +44,9 @@ import { exportManagementExcel, exportManagementPdf } from './lib/reportExporter
 import type { MasterFormulaData, ProductionOrderWorkbook } from './lib/masterFormula';
 import {
   ensureWorkshopSettings,
+  purgeExpiredOrderHistory,
+  saveMasterFormula,
+  saveProductionOrderWorkbook,
   seedDemoWorkshopData,
   updateWorkshopSettings,
 } from './lib/workshopService';
@@ -50,6 +54,7 @@ import type {
   AppTab,
   Material,
   Movement,
+  OrderHistoryEntry,
   ProductionBatch,
   Recipe,
   WorkshopSettings,
@@ -58,6 +63,7 @@ import type {
 const PAGE_TITLES: Record<AppTab, string> = {
   dashboard: 'Panel en vivo',
   master: 'Fórmula maestra',
+  history: 'Historial de órdenes',
   purchase: 'Orden de compra',
   process: 'Proceso y control de calidad',
   lab: 'Criterios, ensayos, mediciones y guía',
@@ -80,6 +86,7 @@ function WorkshopApp() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [savedMasterFormula, setSavedMasterFormula] = useState<MasterFormulaData | null>(null);
   const [savedWorkbook, setSavedWorkbook] = useState<ProductionOrderWorkbook | null>(null);
+  const [orderHistory, setOrderHistory] = useState<OrderHistoryEntry[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [batches, setBatches] = useState<ProductionBatch[]>([]);
   const [settings, setSettings] = useState<WorkshopSettings>({
@@ -151,11 +158,13 @@ function WorkshopApp() {
       setBatches([]);
       setSavedMasterFormula(null);
       setSavedWorkbook(null);
+      setOrderHistory([]);
       return;
     }
 
     setLoadingData(true);
     void ensureWorkshopSettings(uid);
+    void purgeExpiredOrderHistory(uid);
 
     const unsubSettings = onSnapshot(
       doc(db, 'settings', uid),
@@ -268,6 +277,30 @@ function WorkshopApp() {
       }
     );
 
+    const unsubOrderHistory = onSnapshot(
+      query(
+        collection(db, 'orderHistory'),
+        where('ownerId', '==', uid),
+        limit(200)
+      ),
+      (snap) => {
+        const nowMs = Date.now();
+        setOrderHistory(
+          snap.docs
+            .map((d) => ({ id: d.id, ...d.data() } as OrderHistoryEntry))
+            .filter((entry) => !entry.expiresAt || entry.expiresAt.toMillis() > nowMs)
+            .sort((a, b) => {
+              const am = a.createdAt ? a.createdAt.toMillis() : 0;
+              const bm = b.createdAt ? b.createdAt.toMillis() : 0;
+              return bm - am;
+            })
+        );
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'orderHistory');
+      }
+    );
+
     const unsubBatches = onSnapshot(
       query(
         collection(db, 'batches'),
@@ -293,6 +326,7 @@ function WorkshopApp() {
       unsubBatches();
       unsubMaster();
       unsubOrders();
+      unsubOrderHistory();
     };
   }, [authReady, uid]);
 
@@ -467,6 +501,24 @@ function WorkshopApp() {
               workshopName={settings.workshopName || 'Mi Taller'}
               savedFormula={savedMasterFormula}
               savedWorkbook={savedWorkbook}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'history' ? (
+            <OrderHistoryView
+              workshopName={settings.workshopName || 'Mi Taller'}
+              entries={orderHistory}
+              onGoToMaster={() => setActiveTab('master')}
+              onRestoreOrder={async (formula, workbook, label) => {
+                await Promise.all([
+                  saveMasterFormula(user.uid, {
+                    id: savedMasterFormula?.id || 'jabon-liquido-potasico',
+                    ...formula,
+                  }),
+                  saveProductionOrderWorkbook(user.uid, 'orden-activa', workbook),
+                ]);
+                showToast(`Orden ${label} cargada como orden activa.`);
+                setActiveTab('master');
+              }}
               onNotify={showToast}
             />
           ) : activeTab === 'purchase' ? (

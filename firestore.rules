@@ -270,6 +270,40 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidOrderHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'orderNumber', 'lotCode', 'date', 'product', 'baseOilName',
+          'targetLiters', 'realLiters', 'status', 'responsible', 'grandTotalCost',
+          'costPerLiter', 'formulaSnapshot', 'workbookSnapshot', 'createdAt', 'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'orderNumber', 'lotCode', 'date', 'product', 'baseOilName',
+          'targetLiters', 'realLiters', 'status', 'responsible', 'grandTotalCost',
+          'costPerLiter', 'formulaSnapshot', 'workbookSnapshot', 'createdAt', 'expiresAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.orderNumber is string && data.orderNumber.size() <= 40
+        && data.lotCode is string && data.lotCode.size() <= 60
+        && data.date is string && data.date.size() <= 20
+        && data.product is string && data.product.size() <= 140
+        && data.baseOilName is string && data.baseOilName.size() <= 100
+        && data.targetLiters is number && data.targetLiters > 0 && data.targetLiters <= 100000
+        && (data.realLiters == null || (data.realLiters is number && data.realLiters >= 0 && data.realLiters <= 100000))
+        && data.status is string && data.status in ['Abierta', 'En proceso', 'Cerrada', 'Anulada']
+        && data.responsible is string && data.responsible.size() <= 80
+        && data.grandTotalCost is number && data.grandTotalCost >= 0 && data.grandTotalCost <= 1000000000
+        && data.costPerLiter is number && data.costPerLiter >= 0 && data.costPerLiter <= 100000000
+        && data.formulaSnapshot is map && data.formulaSnapshot.size() <= 30
+        && data.workbookSnapshot is map && data.workbookSnapshot.size() <= 15
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp
+        && data.expiresAt > data.createdAt
+        && data.expiresAt <= data.createdAt + duration.value(366, 'd');
+    }
+
     function isValidMovement(data) {
       return data.keys().hasAll([
           'ownerId', 'materialId', 'materialName', 'sku', 'type',
@@ -467,6 +501,19 @@ service cloud.firestore {
         ]);
       allow delete: if isVerified()
         && isValidId(orderId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /orderHistory/{historyId} {
+      allow get: if isSignedIn() && isValidId(historyId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(historyId)
+        && isValidOrderHistory(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidId(historyId)
         && existing().ownerId == request.auth.uid;
     }
 

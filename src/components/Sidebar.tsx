@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   FlaskConical,
   HardDrive,
+  History,
   LogOut,
   Package,
   ScanBarcode,
@@ -37,6 +38,7 @@ const ALL_NAV_ITEMS: {
   stockOnly?: boolean;
 }[] = [
   { id: 'master', label: 'Fórmula maestra', icon: FlaskConical },
+  { id: 'history', label: 'Historial', icon: History },
   { id: 'purchase', label: 'Orden de compra', icon: ShoppingCart },
   { id: 'process', label: 'Proceso y calidad', icon: ClipboardCheck },
   { id: 'lab', label: 'Criterios y ensayos', icon: TestTube2 },

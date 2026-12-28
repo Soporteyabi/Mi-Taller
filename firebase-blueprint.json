@@ -179,6 +179,34 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "castorCostPerKg", "oils", "meta", "insumoCostsPerKg", "insumoRealG", "packaging", "updatedAt"]
+    },
+    "OrderHistory": {
+      "title": "OrderHistory",
+      "description": "Copia inmutable de una orden de producción archivada con expiración automática a 1 año (expiresAt).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "lotCode": { "type": "string", "maxLength": 60 },
+        "date": { "type": "string", "maxLength": 20 },
+        "product": { "type": "string", "maxLength": 140 },
+        "baseOilName": { "type": "string", "maxLength": 100 },
+        "targetLiters": { "type": "number" },
+        "realLiters": { "type": ["number", "null"] },
+        "status": { "type": "string", "enum": ["Abierta", "En proceso", "Cerrada", "Anulada"] },
+        "responsible": { "type": "string", "maxLength": 80 },
+        "grandTotalCost": { "type": "number" },
+        "costPerLiter": { "type": "number" },
+        "formulaSnapshot": { "type": "object" },
+        "workbookSnapshot": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "Fecha de expiración (createdAt + 365 días) para borrado automático y política TTL." }
+      },
+      "required": [
+        "ownerId", "orderNumber", "lotCode", "date", "product", "baseOilName",
+        "targetLiters", "realLiters", "status", "responsible", "grandTotalCost",
+        "costPerLiter", "formulaSnapshot", "workbookSnapshot", "createdAt", "expiresAt"
+      ]
     }
   },
   "firestore": {
@@ -197,6 +225,10 @@
     "/productionOrders/{orderId}": {
       "schema": { "$ref": "#/entities/ProductionOrder" },
       "description": "Órdenes de producción informativas con catálogo de aceites permitidos, costos de insumos y empaque/MO/CIF."
+    },
+    "/orderHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderHistory" },
+      "description": "Historial inmutable de órdenes de producción archivadas con borrado automático tras 1 año (expiresAt)."
     },
     "/movements/{movementId}": {
       "schema": { "$ref": "#/entities/Movement" },

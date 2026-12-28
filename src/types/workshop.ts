@@ -107,6 +107,7 @@ export interface WorkshopSettings {
 export type AppTab =
   | 'dashboard'
   | 'master'
+  | 'history'
   | 'purchase'
   | 'process'
   | 'lab'
@@ -116,6 +117,26 @@ export type AppTab =
   | 'scanner'
   | 'alerts'
   | 'reports';
+
+export interface OrderHistoryEntry {
+  id: string;
+  ownerId: string;
+  orderNumber: string;
+  lotCode: string;
+  date: string;
+  product: string;
+  baseOilName: string;
+  targetLiters: number;
+  realLiters: number | null;
+  status: 'Abierta' | 'En proceso' | 'Cerrada' | 'Anulada';
+  responsible: string;
+  grandTotalCost: number;
+  costPerLiter: number;
+  formulaSnapshot: Record<string, unknown>;
+  workbookSnapshot: Record<string, unknown>;
+  createdAt?: Timestamp | null;
+  expiresAt?: Timestamp | null;
+}
 
 export const MATERIAL_CATEGORIES: MaterialCategory[] = [
   'Materia Prima',

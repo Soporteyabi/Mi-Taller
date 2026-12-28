@@ -3,6 +3,7 @@ import {
   Check,
   FileDown,
   FileSpreadsheet,
+  History,
   Plus,
   Printer,
   RefreshCw,
@@ -28,6 +29,7 @@ import {
   type ProductionOrderWorkbook,
 } from '../lib/masterFormula';
 import {
+  archiveProductionOrder,
   saveMasterFormula,
   saveProductionOrderWorkbook,
 } from '../lib/workshopService';
@@ -144,6 +146,7 @@ export function MasterFormulaView({
     normalizeWorkbook(savedWorkbook)
   );
   const [saving, setSaving] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   const [customLiters, setCustomLiters] = useState<string>('10');
   const dirtyWorkbookRef = useRef(false);
   const dirtyFormulaRef = useRef(false);
@@ -443,6 +446,38 @@ export function MasterFormulaView({
     }
   };
 
+  const handleArchive = async () => {
+    setArchiving(true);
+    try {
+      const syncedFormula = {
+        ...formula,
+        baseOilName: selectedOil.name,
+        baseOilSap: selectedOil.sap,
+        baseOilNote: selectedOil.note,
+      };
+      // Ensure active order is saved alongside the history snapshot
+      await Promise.all([
+        saveMasterFormula(uid, {
+          id: savedFormula?.id || DEFAULT_FORMULA_ID,
+          ...syncedFormula,
+        }),
+        saveProductionOrderWorkbook(uid, DEFAULT_ORDER_ID, workbook),
+        archiveProductionOrder(uid, syncedFormula, workbook, order),
+      ]);
+      dirtyFormulaRef.current = false;
+      dirtyWorkbookRef.current = false;
+      onNotify(
+        `Orden ${workbook.meta.orderNumber} guardada en Historial (se borra automáticamente en 1 año).`
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'No se pudo archivar la orden.'
+      );
+    } finally {
+      setArchiving(false);
+    }
+  };
+
   const handleReset = () => {
     setFormula(DEFAULT_POTASSIUM_SOAP_FORMULA);
     setWorkbook(DEFAULT_WORKBOOK);
@@ -478,6 +513,16 @@ export function MasterFormulaView({
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar orden'}
+            </button>
+            <button
+              type="button"
+              onClick={handleArchive}
+              disabled={archiving}
+              title="Guardar copia en el historial (se elimina automáticamente en 1 año)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 disabled:opacity-60 rounded-md whitespace-nowrap"
+            >
+              <History className="w-3.5 h-3.5" />
+              {archiving ? 'Archivando...' : 'En historial'}
             </button>
             <button
               type="button"

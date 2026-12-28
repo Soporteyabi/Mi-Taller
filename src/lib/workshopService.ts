@@ -3,9 +3,13 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
@@ -355,6 +359,93 @@ export async function saveProductionOrderWorkbook(
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+export async function archiveProductionOrder(
+  uid: string,
+  formula: Omit<import('./masterFormula').MasterFormulaData, 'id' | 'ownerId'>,
+  workbook: import('./masterFormula').ProductionOrderWorkbook,
+  order: import('./masterFormula').ComputedProductionOrder
+): Promise<string> {
+  const id = generateDocId('ord');
+  const path = `orderHistory/${id}`;
+  const realLiters =
+    workbook.meta.realLiters !== null &&
+    workbook.meta.realLiters !== undefined &&
+    Number.isFinite(Number(workbook.meta.realLiters))
+      ? Math.min(100000, safeNonNegative(Number(workbook.meta.realLiters)))
+      : null;
+  const effectiveCostPerL =
+    realLiters !== null && realLiters > 0
+      ? order.grandTotalCost / realLiters
+      : order.costPerLiter;
+  const expiresAt = Timestamp.fromMillis(Date.now() + ONE_YEAR_MS);
+
+  // Clean plain JSON snapshot (strip undefined values)
+  const cleanFormula = JSON.parse(JSON.stringify(formula)) as Record<string, unknown>;
+  const cleanWorkbook = JSON.parse(JSON.stringify(workbook)) as Record<string, unknown>;
+
+  try {
+    await setDoc(doc(db, 'orderHistory', id), {
+      ownerId: uid,
+      orderNumber: clampText(workbook.meta.orderNumber || 'S/N', 40),
+      lotCode: clampText(workbook.meta.lotCode || '', 60),
+      date: clampText(workbook.meta.date || '', 20),
+      product: clampText(workbook.meta.product || '', 140),
+      baseOilName: clampText(order.selectedOil.name || '', 100),
+      targetLiters: Math.max(0.05, Math.min(100000, Number(workbook.meta.targetLiters) || 30)),
+      realLiters,
+      status:
+        workbook.meta.status === 'Abierta' ||
+        workbook.meta.status === 'En proceso' ||
+        workbook.meta.status === 'Cerrada' ||
+        workbook.meta.status === 'Anulada'
+          ? workbook.meta.status
+          : 'Abierta',
+      responsible: clampText(workbook.meta.responsible || '', 80),
+      grandTotalCost: Math.min(1000000000, safeNonNegative(order.grandTotalCost)),
+      costPerLiter: Math.min(100000000, safeNonNegative(effectiveCostPerL)),
+      formulaSnapshot: cleanFormula,
+      workbookSnapshot: cleanWorkbook,
+      createdAt: serverTimestamp(),
+      expiresAt,
+    });
+    void purgeExpiredOrderHistory(uid);
+    return id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteOrderHistoryEntry(id: string): Promise<void> {
+  const path = `orderHistory/${id}`;
+  try {
+    await deleteDoc(doc(db, 'orderHistory', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function purgeExpiredOrderHistory(uid: string): Promise<number> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'orderHistory'),
+        where('ownerId', '==', uid),
+        where('expiresAt', '<=', Timestamp.now())
+      )
+    );
+    if (snap.empty) return 0;
+    const batch = writeBatch(db);
+    snap.docs.slice(0, 100).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    return snap.docs.length;
+  } catch {
+    // Non-blocking cleanup; native Firestore TTL on expiresAt handles server-side expiration too.
+    return 0;
   }
 }
 
