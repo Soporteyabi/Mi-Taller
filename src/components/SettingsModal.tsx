@@ -49,9 +49,9 @@ export function SettingsModal({ uid, settings, onClose, onSuccess }: SettingsMod
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-md bg-white border border-[#E4E7EC] rounded-lg"
+        className="w-full max-w-md bg-white border border-[#D4D7CD] rounded-lg"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4E7EC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
           <h2 className="font-display text-base font-semibold text-[#111827]">
             Configuración del taller
           </h2>
@@ -76,7 +76,7 @@ export function SettingsModal({ uid, settings, onClose, onSuccess }: SettingsMod
               maxLength={100}
               value={workshopName}
               onChange={(e) => setWorkshopName(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
@@ -87,7 +87,7 @@ export function SettingsModal({ uid, settings, onClose, onSuccess }: SettingsMod
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -97,7 +97,7 @@ export function SettingsModal({ uid, settings, onClose, onSuccess }: SettingsMod
             </select>
           </div>
 
-          <div className="p-3.5 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md">
+          <div className="p-3.5 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -131,7 +131,7 @@ export function SettingsModal({ uid, settings, onClose, onSuccess }: SettingsMod
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               {saving ? 'Guardando...' : 'Guardar'}
             </button>

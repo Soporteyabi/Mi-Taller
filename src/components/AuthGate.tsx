@@ -31,25 +31,25 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F8] flex items-stretch">
-      <div className="flex-1 flex flex-col justify-between p-8 sm:p-12 lg:p-16 max-w-2xl mx-auto lg:mx-0 lg:w-1/2">
+    <div className="min-h-screen bg-[#EFEFEF] flex items-stretch">
+      <div className="biorg-enter flex-1 flex flex-col justify-between p-8 sm:p-12 lg:p-16 max-w-2xl mx-auto lg:mx-0 lg:w-1/2">
         <div>
-          <span className="font-display text-xl font-bold tracking-tight text-[#111827]">
+          <span className="font-display text-xl font-bold tracking-tight text-[#010101]">
             Mi Taller
           </span>
         </div>
 
         <div className="my-12 lg:my-0 max-w-md">
-          <p className="text-xs font-medium text-[#4B5563] mb-3">
+          <p className="text-xs font-medium text-[#565E2E] mb-3">
             Control operativo para talleres
           </p>
           <h1
-            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#111827] leading-tight mb-4"
+            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#010101] leading-tight mb-4"
             style={{ textWrap: 'balance' }}
           >
             Fórmulas de producción e inventarios en tiempo real
           </h1>
-          <p className="text-base text-[#4B5563] leading-relaxed mb-8">
+          <p className="text-base text-[#5D6054] leading-relaxed mb-8">
             Centraliza tus recetas con costeo automático, escanea códigos de barras,
             revisa tus órdenes de producción desde Google Drive y exporta reportes
             ejecutivos en Excel y PDF.
@@ -59,7 +59,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
             type="button"
             onClick={handleLogin}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-3 w-full sm:w-auto px-6 py-3 text-sm font-medium text-[#1F2937] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] disabled:opacity-60 rounded-md shadow-xs transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-3 w-full sm:w-auto px-6 py-3 text-sm font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] disabled:opacity-60 rounded-md shadow-xs transition-colors whitespace-nowrap"
           >
             <svg
               version="1.1"
@@ -83,28 +83,28 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
             </div>
           )}
 
-          <div className="mt-10 pt-6 border-t border-[#E4E7EC] grid grid-cols-3 gap-4 text-xs text-[#4B5563]">
+          <div className="mt-10 pt-6 border-t border-[#A9AD9D]/50 grid grid-cols-3 gap-4 text-xs text-[#5D6054]">
             <div>
-              <div className="font-semibold text-[#111827] mb-1">Recetas y lotes</div>
+              <div className="font-semibold text-[#010101] mb-1">Recetas y lotes</div>
               <div>Descuento automático por insumo</div>
             </div>
             <div>
-              <div className="font-semibold text-[#111827] mb-1">Código de barras</div>
+              <div className="font-semibold text-[#010101] mb-1">Código de barras</div>
               <div>Cámara móvil o lector USB</div>
             </div>
             <div>
-              <div className="font-semibold text-[#111827] mb-1">Reportes</div>
+              <div className="font-semibold text-[#010101] mb-1">Reportes</div>
               <div>Excel multipestaña y PDF</div>
             </div>
           </div>
         </div>
 
-        <div className="text-xs text-[#6B7280]">
+        <div className="text-xs text-[#5D6054]">
           Tus datos se sincronizan en tiempo real y permanecen privados en tu cuenta.
         </div>
       </div>
 
-      <div className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-[#1E293B]">
+      <div className="hidden lg:block lg:w-1/2 relative overflow-hidden bg-[#010101]">
         {!imgFailed ? (
           <img
             src={HERO_IMAGE}
@@ -114,7 +114,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#1E293B] text-white/80 gap-3">
+          <div className="w-full h-full flex flex-col items-center justify-center bg-[#3A441E] text-[#EFEFEF] gap-3">
             <Package className="w-12 h-12" />
             <span className="font-display text-lg font-semibold">Mi Taller</span>
           </div>

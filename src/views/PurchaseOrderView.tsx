@@ -220,8 +220,8 @@ export function PurchaseOrderView({
   return (
     <div className="space-y-5 print-container">
       {/* Header Banner */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-xl font-bold tracking-wide">
               ORDEN DE COMPRA
@@ -236,7 +236,7 @@ export function PurchaseOrderView({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F4C5C] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar'}
@@ -266,7 +266,7 @@ export function PurchaseOrderView({
                 exportPurchaseOrderPdf(workbook, order, computedPo, workshopName);
                 onNotify('Orden de compra exportada a PDF.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -284,7 +284,7 @@ export function PurchaseOrderView({
         </div>
 
         {/* Metadata Table (Captura 1) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#D1D5DB] text-xs border-t border-[#E4E7EC]">
+        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#D1D5DB] text-xs border-t border-[#D4D7CD]">
           <div className="divide-y divide-[#D1D5DB]">
             <div className="grid grid-cols-12 items-center">
               <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
@@ -330,18 +330,18 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#E6F0F2] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
                 Orden de producción
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#E6F0F2] font-mono text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono text-[#111827]">
                 {workbook.meta.orderNumber}
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#E6F0F2] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
                 Litros a producir
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#E6F0F2] font-mono tabular-nums font-semibold text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono tabular-nums font-semibold text-[#111827]">
                 {fmtNum(workbook.meta.targetLiters, 1)} L
               </div>
             </div>
@@ -390,18 +390,18 @@ export function PurchaseOrderView({
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#E6F0F2] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
                 Lote
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#E6F0F2] font-mono text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] font-mono text-[#111827]">
                 {workbook.meta.lotCode}
               </div>
             </div>
             <div className="grid grid-cols-12 items-center">
-              <div className="col-span-5 px-3 py-2 bg-[#E6F0F2] font-semibold text-[#111827]">
+              <div className="col-span-5 px-3 py-2 bg-[#ECEFE6] font-semibold text-[#111827]">
                 Aceite base
               </div>
-              <div className="col-span-7 px-3 py-2 bg-[#E6F0F2] text-[#111827]">
+              <div className="col-span-7 px-3 py-2 bg-[#ECEFE6] text-[#111827]">
                 {order.selectedOil.name}
               </div>
             </div>
@@ -410,8 +410,8 @@ export function PurchaseOrderView({
       </div>
 
       {/* Section 1: INSUMOS (Captura 2) */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
           <span>1. INSUMOS</span>
           <button
             type="button"
@@ -425,7 +425,7 @@ export function PurchaseOrderView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2 w-10">#</th>
                 <th className="text-left font-semibold px-3 py-2 min-w-[230px]">
@@ -450,7 +450,7 @@ export function PurchaseOrderView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-[#D4D7CD]">
               {computedPo.insumoRows.map((row) => (
                 <tr key={row.key} className="hover:bg-[#F9FAFB]">
                   <td className="px-2 py-2 text-center font-mono text-[#4B5563]">
@@ -565,7 +565,7 @@ export function PurchaseOrderView({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+              <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
                 <td colSpan={7} className="px-3 py-2.5 text-right">
                   Subtotal insumos
                 </td>
@@ -580,8 +580,8 @@ export function PurchaseOrderView({
       </div>
 
       {/* Section 2: EMPAQUE (Captura 3) */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold tracking-wide">
           <span>2. EMPAQUE</span>
           <button
             type="button"
@@ -595,7 +595,7 @@ export function PurchaseOrderView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2 w-10">#</th>
                 <th className="text-left font-semibold px-3 py-2 min-w-[230px]">
@@ -620,7 +620,7 @@ export function PurchaseOrderView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-[#D4D7CD]">
               {computedPo.empaqueRows.map((row) => (
                 <tr key={row.key} className="hover:bg-[#F9FAFB]">
                   <td className="px-2 py-2 text-center font-mono text-[#4B5563]">
@@ -729,7 +729,7 @@ export function PurchaseOrderView({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+              <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
                 <td colSpan={7} className="px-3 py-2.5 text-right">
                   Subtotal empaque
                 </td>
@@ -744,7 +744,7 @@ export function PurchaseOrderView({
       </div>
 
       {/* Total Banner & Observations */}
-      <div className="bg-[#0F4C5C] text-white rounded-lg px-5 py-3.5 flex items-center justify-between gap-4">
+      <div className="bg-[#3A441E] text-white rounded-lg px-5 py-3.5 flex items-center justify-between gap-4">
         <span className="font-display text-sm sm:text-base font-bold tracking-wide">
           TOTAL ESTIMADO DE LA COMPRA
         </span>
@@ -757,8 +757,8 @@ export function PurchaseOrderView({
         Cantidades planificadas de la Orden de Producción. <span className="font-semibold text-[#111827]">A comprar = requerido − existencia.</span> Costos vinculados a la Orden de Producción: actualízalos con la cotización ({fmtMoney(order.grandTotalCost)} total OP). Amarillo claro = se llena a mano.
       </p>
 
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#E6F0F2] border-b border-[#D1D5DB] px-4 py-2 text-xs font-bold text-[#111827]">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#ECEFE6] border-b border-[#D1D5DB] px-4 py-2 text-xs font-bold text-[#111827]">
           Observaciones
         </div>
         <textarea

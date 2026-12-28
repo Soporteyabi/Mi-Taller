@@ -331,7 +331,7 @@ function WorkshopApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F6F7F8] flex items-center justify-center text-sm text-[#6B7280]">
+      <div className="min-h-screen bg-[#EFEFEF] flex items-center justify-center text-sm text-[#5D6054]">
         Cargando Mi Taller...
       </div>
     );
@@ -383,7 +383,7 @@ function WorkshopApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F8] flex">
+    <div className="min-h-screen bg-[#EFEFEF] flex">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -399,17 +399,17 @@ function WorkshopApp() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
-        <header className="h-16 bg-white border-b border-[#E4E7EC] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 bg-white/90 backdrop-blur-md border-b border-[#D4D7CD] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-[#4B5563] hover:text-[#111827] rounded-md"
+              className="lg:hidden p-2 -ml-2 text-[#5D6054] hover:text-[#010101] rounded-md"
               aria-label="Abrir menú"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-base sm:text-lg font-semibold text-[#111827] truncate">
+            <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-[#010101] truncate">
               {PAGE_TITLES[activeTab]}
             </h1>
           </div>
@@ -418,10 +418,10 @@ function WorkshopApp() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] rounded-md whitespace-nowrap"
               title="Imprimir el documento actual"
             >
-              <Printer className="w-3.5 h-3.5 text-[#0F4C5C]" />
+              <Printer className="w-3.5 h-3.5 text-[#3A441E]" />
               Imprimir
             </button>
             <button
@@ -430,9 +430,9 @@ function WorkshopApp() {
                 exportManagementExcel(reportPayload);
                 showToast('Excel gerencial descargado.');
               }}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] rounded-md whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#010101] bg-white border border-[#A9AD9D] hover:bg-[#ECEFE6] rounded-md whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#15803D]" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#565E2E]" />
               Excel
             </button>
             <button
@@ -441,7 +441,7 @@ function WorkshopApp() {
                 exportManagementPdf(reportPayload, 'completo');
                 showToast('PDF gerencial descargado.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#010101] hover:bg-[#3A441E] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               Exportar PDF
@@ -451,6 +451,7 @@ function WorkshopApp() {
 
         {/* Main workspace */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1380px] w-full">
+          <div key={activeTab} className="biorg-enter">
           {loadingData && materials.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               {[0, 1, 2, 3].map((i) => (
@@ -586,6 +587,7 @@ function WorkshopApp() {
               onNotify={showToast}
             />
           )}
+          </div>
         </main>
       </div>
 
@@ -647,7 +649,7 @@ function WorkshopApp() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 bg-[#111827] text-white text-sm px-4 py-2.5 rounded-md shadow-md max-w-sm"
+          className="biorg-toast-in fixed bottom-5 right-5 z-50 bg-[#010101] text-[#EFEFEF] border border-[#3A441E] text-sm px-4 py-2.5 rounded-md shadow-lg max-w-sm"
         >
           {toast}
         </div>

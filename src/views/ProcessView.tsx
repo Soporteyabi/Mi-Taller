@@ -224,8 +224,8 @@ export function ProcessView({
   return (
     <div className="space-y-5 print-container">
       {/* Header Banner */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="text-xs text-white/75 mb-0.5">
               {workbook.meta.product} · OP {workbook.meta.orderNumber} · Lote {workbook.meta.lotCode} · {fmtNum(workbook.meta.targetLiters, 1)} L
@@ -240,7 +240,7 @@ export function ProcessView({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F4C5C] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar'}
@@ -270,7 +270,7 @@ export function ProcessView({
                 exportProcessPdf(workbook, pl, workshopName);
                 onNotify('Hoja de proceso y calidad exportada a PDF.');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               PDF
@@ -293,7 +293,7 @@ export function ProcessView({
         </div>
 
         {/* Linked Summary Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E4E7EC] bg-[#F9FAFB] text-xs">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D4D7CD] bg-[#F9FAFB] text-xs">
           <div className="px-4 py-2.5">
             <div className="text-[#6B7280]">Aceite base / Orden</div>
             <div className="font-semibold text-[#111827] truncate mt-0.5">
@@ -302,7 +302,7 @@ export function ProcessView({
           </div>
           <div className="px-4 py-2.5">
             <div className="text-[#6B7280]">Avance de pasos</div>
-            <div className="font-mono tabular-nums font-bold text-[#0F4C5C] mt-0.5">
+            <div className="font-mono tabular-nums font-bold text-[#3A441E] mt-0.5">
               {completedCount} / {pl.steps.length} completados
             </div>
           </div>
@@ -326,8 +326,8 @@ export function ProcessView({
       </div>
 
       {/* Table 1: Proceso paso a paso */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
           <span>Procedimiento paso a paso ({pl.steps.length} pasos)</span>
           <button
             type="button"
@@ -341,7 +341,7 @@ export function ProcessView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2.5 w-10">N.º</th>
                 <th className="text-center font-semibold px-2 py-2.5 w-10 no-print">OK</th>
@@ -353,7 +353,7 @@ export function ProcessView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-[#D4D7CD]">
               {pl.steps.map((s) => (
                 <tr key={s.id} className={s.done ? 'bg-[#F0FDF4]/60' : 'hover:bg-[#F9FAFB]'}>
                   <td className="px-2 py-2 text-center font-mono font-semibold text-[#111827] align-top pt-2.5">
@@ -368,7 +368,7 @@ export function ProcessView({
                           ...(!s.done && !s.time ? { time: nowHHMM() } : {}),
                         })
                       }
-                      className="text-[#0F4C5C] hover:text-[#1D4ED8]"
+                      className="text-[#3A441E] hover:text-[#1D4ED8]"
                       aria-label={`Marcar paso ${s.num}`}
                     >
                       {s.done ? (
@@ -399,7 +399,7 @@ export function ProcessView({
                         type="button"
                         onClick={() => updateStep(s.id, { time: nowHHMM() })}
                         title="Registrar hora actual"
-                        className="no-print p-1 text-[#854D0E] hover:text-[#0F4C5C] shrink-0"
+                        className="no-print p-1 text-[#854D0E] hover:text-[#3A441E] shrink-0"
                         aria-label={`Hora actual paso ${s.num}`}
                       >
                         <Clock className="w-3.5 h-3.5" />
@@ -453,8 +453,8 @@ export function ProcessView({
       </div>
 
       {/* Table 2: Control de calidad */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-4 py-2 flex items-center justify-between text-xs font-bold">
           <span>Control de calidad ({pl.qualityParams.length} parámetros)</span>
           <button
             type="button"
@@ -468,7 +468,7 @@ export function ProcessView({
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#D1D5DB]">
+            <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D1D5DB]">
               <tr>
                 <th className="text-center font-semibold px-2 py-2.5 w-10">N.º</th>
                 <th className="text-left font-semibold px-3 py-2.5 min-w-[230px]">
@@ -489,7 +489,7 @@ export function ProcessView({
                 <th className="w-8 no-print" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-[#D4D7CD]">
               {pl.qualityParams.map((q) => (
                 <tr key={q.id} className="hover:bg-[#F9FAFB]">
                   <td className="px-2 py-2 text-center font-mono font-semibold text-[#111827]">

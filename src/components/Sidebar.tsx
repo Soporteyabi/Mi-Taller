@@ -67,15 +67,15 @@ export function Sidebar({
   );
 
   const navContent = (
-    <div className="h-full flex flex-col bg-white border-r border-[#E4E7EC]">
-      <div className="h-16 px-6 flex items-center justify-between border-b border-[#E4E7EC]">
-        <span className="font-display text-lg font-bold tracking-tight text-[#111827] whitespace-nowrap">
+    <div className="h-full flex flex-col bg-[#010101] text-[#EFEFEF] border-r border-white/10">
+      <div className="h-16 px-6 flex items-center justify-between border-b border-white/10">
+        <span className="font-display text-lg font-bold tracking-tight text-[#EFEFEF] whitespace-nowrap">
           Mi Taller
         </span>
         <button
           type="button"
           onClick={onCloseMobile}
-          className="lg:hidden p-1.5 text-[#6B7280] hover:text-[#111827] rounded-md"
+          className="lg:hidden p-1.5 text-[#A9AD9D] hover:text-white rounded-md"
           aria-label="Cerrar menú"
         >
           <X className="w-5 h-5" />
@@ -94,18 +94,22 @@ export function Sidebar({
                 onSelectTab(item.id);
                 onCloseMobile();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`group w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-md whitespace-nowrap transition-[transform,background-color,color] duration-150 ${
                 isActive
-                  ? 'bg-[#EFF6FF] text-[#1D4ED8]'
-                  : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
+                  ? 'bg-[#3A441E] text-white'
+                  : 'text-[#A9AD9D] hover:bg-white/5 hover:text-[#EFEFEF] hover:translate-x-[2px]'
               }`}
             >
               <span className="flex items-center gap-3">
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
+                    isActive ? 'text-[#C8CE9E]' : 'text-[#7A8452] group-hover:text-[#EFEFEF]'
+                  }`}
+                />
                 <span>{item.label}</span>
               </span>
               {item.id === 'alerts' && alertCount > 0 && (
-                <span className="font-mono tabular-nums text-xs font-semibold text-[#B45309]">
+                <span className="font-mono tabular-nums text-xs font-semibold text-[#FDE68A]">
                   {alertCount}
                 </span>
               )}
@@ -114,16 +118,16 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="border-t border-[#E4E7EC] p-4 space-y-2.5">
+      <div className="border-t border-white/10 p-4 space-y-2.5">
         <button
           type="button"
           onClick={onToggleStock}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs rounded-md border border-[#E4E7EC] bg-[#F9FAFB] hover:bg-[#F3F4F6] transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 text-xs rounded-md border border-white/12 bg-white/5 hover:bg-white/10 transition-colors"
         >
-          <span className="text-[#374151] font-medium">Stock / E·S</span>
+          <span className="text-[#EFEFEF] font-medium">Stock / E·S</span>
           <span
             className={`font-semibold ${
-              stockEnabled ? 'text-[#15803D]' : 'text-[#6B7280]'
+              stockEnabled ? 'text-[#B5BE86]' : 'text-[#A9AD9D]'
             }`}
           >
             {stockEnabled ? 'Activo' : 'Inhabilitado'}
@@ -133,23 +137,25 @@ export function Sidebar({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="w-full flex items-center justify-between px-3 py-2 text-xs text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] rounded-md transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 text-xs text-[#A9AD9D] hover:bg-white/5 hover:text-[#EFEFEF] rounded-md transition-colors"
         >
-          <span className="truncate font-medium">{settings.workshopName} · {settings.currency}</span>
+          <span className="truncate font-medium">
+            {settings.workshopName} · {settings.currency}
+          </span>
           <Settings className="w-3.5 h-3.5 shrink-0 ml-2" />
         </button>
 
-        <div className="flex items-center justify-between gap-2 px-2 pt-2 border-t border-[#E4E7EC]">
+        <div className="flex items-center justify-between gap-2 px-2 pt-2 border-t border-white/10">
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#111827] truncate">
+            <div className="text-xs font-semibold text-[#EFEFEF] truncate">
               {user.displayName || 'Operador'}
             </div>
-            <div className="text-xs text-[#6B7280] truncate">{user.email}</div>
+            <div className="text-xs text-[#A9AD9D] truncate">{user.email}</div>
           </div>
           <button
             type="button"
             onClick={onLogout}
-            className="p-2 text-[#6B7280] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-md transition-colors shrink-0"
+            className="p-2 text-[#A9AD9D] hover:text-[#FCA5A5] hover:bg-white/10 rounded-md transition-colors shrink-0"
             title="Cerrar sesión"
             aria-label="Cerrar sesión"
           >
@@ -169,11 +175,13 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="biorg-fade-in fixed inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative w-64 max-w-[82vw] h-full">{navContent}</aside>
+          <aside className="biorg-drawer-in relative w-64 max-w-[82vw] h-full">
+            {navContent}
+          </aside>
         </div>
       )}
     </>

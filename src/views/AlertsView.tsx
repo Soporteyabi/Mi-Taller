@@ -75,7 +75,7 @@ export function AlertsView({
   return (
     <div className="space-y-6">
       {/* KPI strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 bg-white border border-[#E4E7EC] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 bg-white border border-[#D4D7CD] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#D4D7CD]">
         <div className="p-5">
           <div className="text-xs text-[#6B7280] mb-1.5">Materiales agotados (stock 0)</div>
           <div className="font-mono tabular-nums text-2xl font-semibold text-[#B91C1C]">
@@ -97,7 +97,7 @@ export function AlertsView({
       </div>
 
       {/* Filter & Export toolbar */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-[#F3F4F6] rounded-md w-fit">
           {(
             [
@@ -132,7 +132,7 @@ export function AlertsView({
       </div>
 
       {/* Alerts table */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
         {visibleItems.length === 0 ? (
           <div className="px-6 py-14 text-center">
             <CheckCircle2 className="w-8 h-8 text-[#15803D] mx-auto mb-3" />
@@ -146,7 +146,7 @@ export function AlertsView({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#F9FAFB] border-b border-[#E4E7EC] text-xs text-[#4B5563]">
+              <thead className="bg-[#F9FAFB] border-b border-[#D4D7CD] text-xs text-[#4B5563]">
                 <tr>
                   <th className="text-left font-medium px-4 py-3">Prioridad</th>
                   <th className="text-left font-medium px-4 py-3">Material / SKU</th>
@@ -157,7 +157,7 @@ export function AlertsView({
                   <th className="text-right font-medium px-4 py-3">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E7EC]">
+              <tbody className="divide-y divide-[#D4D7CD]">
                 {visibleItems.map((m) => {
                   const isOut = m.stock <= 0;
                   const suggested = Math.max(m.minStock * 2 - m.stock, m.minStock);
@@ -198,7 +198,7 @@ export function AlertsView({
                         <button
                           type="button"
                           onClick={() => onAdjustStock(m, suggested)}
-                          className="px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+                          className="px-3 py-1.5 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
                         >
                           Registrar entrada
                         </button>

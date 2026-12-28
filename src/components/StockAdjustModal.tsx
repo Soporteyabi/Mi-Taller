@@ -70,9 +70,9 @@ export function StockAdjustModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="stock-modal-title"
-        className="w-full max-w-md bg-white border border-[#E4E7EC] rounded-lg"
+        className="w-full max-w-md bg-white border border-[#D4D7CD] rounded-lg"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4E7EC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
           <div>
             <h2 id="stock-modal-title" className="font-display text-base font-semibold text-[#111827]">
               Movimiento de stock
@@ -115,7 +115,7 @@ export function StockAdjustModal({
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-4 py-3 px-4 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md text-xs">
+          <div className="grid grid-cols-2 gap-4 py-3 px-4 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
             <div>
               <div className="text-[#6B7280]">Stock actual</div>
               <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
@@ -153,7 +153,7 @@ export function StockAdjustModal({
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               placeholder="0.00"
-              className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
@@ -167,7 +167,7 @@ export function StockAdjustModal({
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               placeholder="Ej. Factura #1042, reposición proveedor, escaneo"
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
@@ -181,7 +181,7 @@ export function StockAdjustModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Observaciones del movimiento"
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
@@ -198,7 +198,7 @@ export function StockAdjustModal({
             <button
               type="submit"
               disabled={saving || previewStock < 0}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap"
             >
               {saving ? 'Guardando...' : 'Registrar movimiento'}
             </button>

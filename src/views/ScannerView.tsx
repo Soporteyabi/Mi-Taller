@@ -169,7 +169,7 @@ export function ScannerView({
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       {/* Scanner column */}
       <div className="xl:col-span-7 space-y-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-5 space-y-4">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-semibold text-[#111827]">
@@ -206,7 +206,7 @@ export function ScannerView({
                 <button
                   type="button"
                   onClick={startCamera}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
                 >
                   <Camera className="w-4 h-4" />
                   Activar cámara
@@ -216,7 +216,7 @@ export function ScannerView({
           </div>
 
           <div
-            className={`relative rounded-md overflow-hidden border border-[#E4E7EC] bg-[#0F172A] ${
+            className={`relative rounded-md overflow-hidden border border-[#D4D7CD] bg-[#0F172A] ${
               cameraActive ? 'min-h-[260px]' : 'h-48 flex items-center justify-center'
             }`}
           >
@@ -246,7 +246,7 @@ export function ScannerView({
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Escanea con lector USB o escribe código / SKU y presiona Enter..."
-                className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full pl-9 pr-3 py-2.5 text-sm font-mono border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               />
             </div>
             <button
@@ -258,7 +258,7 @@ export function ScannerView({
           </form>
 
           {materials.length > 0 && (
-            <div className="pt-2 border-t border-[#E4E7EC]">
+            <div className="pt-2 border-t border-[#D4D7CD]">
               <div className="text-xs text-[#6B7280] mb-2">
                 Prueba rápida con un código de tu inventario:
               </div>
@@ -281,7 +281,7 @@ export function ScannerView({
 
       {/* Result & recent scans column */}
       <div className="xl:col-span-5 space-y-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5">
           <h2 className="font-display text-sm font-semibold text-[#111827] mb-4">
             Resultado del escaneo
           </h2>
@@ -302,7 +302,7 @@ export function ScannerView({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 py-3 px-4 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md text-xs">
+              <div className="grid grid-cols-2 gap-3 py-3 px-4 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
                 <div>
                   <div className="text-[#6B7280]">Stock actual</div>
                   <div className="font-mono tabular-nums text-lg font-semibold text-[#111827] mt-0.5">
@@ -349,7 +349,7 @@ export function ScannerView({
                 <div>Proveedor: {matchedMaterial.supplier || 'Sin especificar'}</div>
               </div>
 
-              <div className="py-3 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md flex justify-center">
+              <div className="py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md flex justify-center">
                 <BarcodeDisplay
                   value={matchedMaterial.barcode || matchedMaterial.sku}
                   height={44}
@@ -408,7 +408,7 @@ export function ScannerView({
               <button
                 type="button"
                 onClick={() => onCreateWithBarcode(lastCode)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 Registrar material con este código
@@ -418,8 +418,8 @@ export function ScannerView({
         </div>
 
         {/* Session scan log */}
-        <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#E4E7EC]">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[#D4D7CD]">
             <h3 className="font-display text-sm font-semibold text-[#111827]">
               Últimos escaneos
             </h3>
@@ -429,7 +429,7 @@ export function ScannerView({
               Sin lecturas en esta sesión.
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E7EC]">
+            <div className="divide-y divide-[#D4D7CD]">
               {scanLog.map((item, idx) => (
                 <button
                   key={`${item.code}-${idx}`}

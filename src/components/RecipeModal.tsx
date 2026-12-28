@@ -158,9 +158,9 @@ export function RecipeModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-3xl bg-white border border-[#E4E7EC] rounded-lg my-8"
+        className="w-full max-w-3xl bg-white border border-[#D4D7CD] rounded-lg my-8"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4E7EC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
           <h2 className="font-display text-base font-semibold text-[#111827]">
             {isEditing ? 'Editar fórmula de producción' : 'Nueva fórmula de producción'}
           </h2>
@@ -187,7 +187,7 @@ export function RecipeModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Recubrimiento Epóxico Blanco"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               />
             </div>
 
@@ -202,7 +202,7 @@ export function RecipeModal({
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder="FRM-EPX-01"
-                className="w-full px-3 py-2 text-sm font-mono uppercase border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full px-3 py-2 text-sm font-mono uppercase border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               />
             </div>
 
@@ -216,7 +216,7 @@ export function RecipeModal({
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 placeholder="Ej. Recubrimientos"
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               />
             </div>
 
@@ -232,7 +232,7 @@ export function RecipeModal({
                   required
                   value={yieldQty}
                   onChange={(e) => setYieldQty(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
                 />
               </div>
               <div>
@@ -242,7 +242,7 @@ export function RecipeModal({
                 <select
                   value={yieldUnit}
                   onChange={(e) => setYieldUnit(e.target.value as UnitType)}
-                  className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
                 >
                   {UNITS.map((u) => (
                     <option key={u} value={u}>
@@ -263,7 +263,7 @@ export function RecipeModal({
                 min="0"
                 value={estimatedLaborCost}
                 onChange={(e) => setEstimatedLaborCost(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               />
             </div>
 
@@ -274,7 +274,7 @@ export function RecipeModal({
               <select
                 value={outputMaterialId}
                 onChange={(e) => setOutputMaterialId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
               >
                 <option value="">No vincular a un SKU de producto terminado</option>
                 {(finishedCandidates.length > 0 ? finishedCandidates : materials).map((m) => (
@@ -299,7 +299,7 @@ export function RecipeModal({
           </div>
 
           {/* Ingredients section */}
-          <div className="border-t border-[#E4E7EC] pt-4">
+          <div className="border-t border-[#D4D7CD] pt-4">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-sm font-semibold text-[#111827]">
@@ -313,7 +313,7 @@ export function RecipeModal({
                 type="button"
                 onClick={addIngredient}
                 disabled={materials.length === 0 || ingredients.length >= 40}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] disabled:opacity-50 rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#A9AD9D] bg-[#ECEFE6] hover:bg-[#DCE0D3] disabled:opacity-50 rounded-md whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar ingrediente
@@ -337,7 +337,7 @@ export function RecipeModal({
                       <select
                         value={ing.materialId}
                         onChange={(e) => updateIngredient(idx, { materialId: e.target.value })}
-                        className="col-span-6 px-2.5 py-2 text-xs border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                        className="col-span-6 px-2.5 py-2 text-xs border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
                       >
                         {materials.map((m) => (
                           <option key={m.id} value={m.id}>
@@ -355,7 +355,7 @@ export function RecipeModal({
                           onChange={(e) =>
                             updateIngredient(idx, { quantity: Number(e.target.value) })
                           }
-                          className="w-full px-2.5 py-2 text-xs font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                          className="w-full px-2.5 py-2 text-xs font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
                         />
                         <span className="text-xs text-[#6B7280] w-7 shrink-0">{ing.unit}</span>
                       </div>
@@ -380,7 +380,7 @@ export function RecipeModal({
             )}
 
             {/* Live costing strip */}
-            <div className="mt-4 grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md text-xs">
+            <div className="mt-4 grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
               <div>
                 <div className="text-[#6B7280]">Costo materiales</div>
                 <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
@@ -412,13 +412,13 @@ export function RecipeModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Pasos de mezclado, temperaturas, tiempos de curado o envasado..."
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
           {error && <p className="text-xs text-[#B91C1C] font-medium">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E7EC]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4D7CD]">
             <button
               type="button"
               onClick={onClose}
@@ -429,7 +429,7 @@ export function RecipeModal({
             <button
               type="submit"
               disabled={saving || materials.length === 0}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               {saving ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear fórmula'}
             </button>

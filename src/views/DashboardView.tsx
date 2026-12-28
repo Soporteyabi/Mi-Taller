@@ -111,8 +111,8 @@ export function DashboardView({
 
   if (materials.length === 0) {
     return (
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-10 max-w-2xl">
-        <div className="w-10 h-10 rounded-md bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center mb-5">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg p-10 max-w-2xl">
+        <div className="w-10 h-10 rounded-md bg-[#ECEFE6] text-[#3A441E] flex items-center justify-center mb-5">
           <Package className="w-5 h-5" />
         </div>
         <h2 className="font-display text-xl font-semibold text-[#111827] mb-2">
@@ -128,7 +128,7 @@ export function DashboardView({
           <button
             type="button"
             onClick={onNewMaterial}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             Registrar primer material
@@ -152,7 +152,7 @@ export function DashboardView({
   return (
     <div className="space-y-6">
       {/* KPI strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-white border border-[#E4E7EC] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-white border border-[#D4D7CD] rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-[#D4D7CD]">
         <div className="p-5">
           <div className="flex items-center justify-between text-xs text-[#6B7280] mb-2">
             <span>Valor del inventario</span>
@@ -228,7 +228,7 @@ export function DashboardView({
 
       {/* Charts row */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-sm font-semibold text-[#111827]">
@@ -245,7 +245,7 @@ export function DashboardView({
                 data={stockChartData}
                 margin={{ top: 8, right: 8, left: -12, bottom: 20 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D4D7CD" vertical={false} />
                 <XAxis
                   dataKey="name"
                   tick={{ fill: '#4B5563', fontSize: 11 }}
@@ -257,18 +257,18 @@ export function DashboardView({
                 <Tooltip
                   contentStyle={{
                     borderRadius: '6px',
-                    border: '1px solid #E4E7EC',
+                    border: '1px solid #D4D7CD',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="Stock" fill="#1D4ED8" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="Stock" fill="#565E2E" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="Mínimo" fill="#D97706" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="font-display text-sm font-semibold text-[#111827]">
@@ -286,7 +286,7 @@ export function DashboardView({
                 layout="vertical"
                 margin={{ top: 4, right: 16, left: 16, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E4E7EC" horizontal={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D4D7CD" horizontal={false} />
                 <XAxis
                   type="number"
                   tick={{ fill: '#6B7280', fontSize: 11 }}
@@ -302,7 +302,7 @@ export function DashboardView({
                   formatter={(value) => formatCurrency(Number(value), currency)}
                   contentStyle={{
                     borderRadius: '6px',
-                    border: '1px solid #E4E7EC',
+                    border: '1px solid #D4D7CD',
                     fontSize: '12px',
                   }}
                 />
@@ -316,8 +316,8 @@ export function DashboardView({
       {/* Lower operational grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Priority alerts */}
-        <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E7EC]">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#D4D7CD]">
             <h2 className="font-display text-sm font-semibold text-[#111827]">
               Alertas prioritarias de reposición
             </h2>
@@ -334,7 +334,7 @@ export function DashboardView({
               Todos los materiales se encuentran por encima de su stock mínimo.
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E7EC]">
+            <div className="divide-y divide-[#D4D7CD]">
               {alertItems.slice(0, 5).map((mat) => {
                 const status = getStockStatus(mat.stock, mat.minStock);
                 const suggested = Math.max(mat.minStock * 2 - mat.stock, mat.minStock);
@@ -364,7 +364,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => onAdjustStock(mat, suggested)}
-                      className="px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-md whitespace-nowrap shrink-0"
+                      className="px-3 py-1.5 text-xs font-medium text-[#1D4ED8] border border-[#A9AD9D] bg-[#ECEFE6] hover:bg-[#DCE0D3] rounded-md whitespace-nowrap shrink-0"
                     >
                       Reponer
                     </button>
@@ -376,8 +376,8 @@ export function DashboardView({
         </div>
 
         {/* Recent movements */}
-        <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E7EC]">
+        <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#D4D7CD]">
             <h2 className="font-display text-sm font-semibold text-[#111827]">
               Movimientos recientes
             </h2>
@@ -395,7 +395,7 @@ export function DashboardView({
               Los movimientos de entrada, salida y producción aparecerán aquí en tiempo real.
             </div>
           ) : (
-            <div className="divide-y divide-[#E4E7EC]">
+            <div className="divide-y divide-[#D4D7CD]">
               {movements.slice(0, 6).map((mv) => {
                 const isIncoming = mv.type === 'entrada' || mv.type === 'produccion_alta';
                 const isOutgoing = mv.type === 'salida' || mv.type === 'produccion_consumo';

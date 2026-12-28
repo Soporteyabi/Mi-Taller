@@ -74,7 +74,7 @@ export function InventoryView({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg p-4 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg p-4 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
           <div className="relative flex-1 max-w-sm">
             <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -83,14 +83,14 @@ export function InventoryView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar nombre, SKU, código o proveedor..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+            className="px-3 py-2 text-sm border border-[#D1D5DB] rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
           >
             <option value="Todas">Todas las categorías</option>
             {MATERIAL_CATEGORIES.map((c) => (
@@ -128,7 +128,7 @@ export function InventoryView({
         <button
           type="button"
           onClick={onNewMaterial}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md transition-colors whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
           Nuevo material
@@ -136,10 +136,10 @@ export function InventoryView({
       </div>
 
       {/* Data table */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-[#F9FAFB] border-b border-[#E4E7EC] text-xs text-[#4B5563]">
+            <thead className="bg-[#F9FAFB] border-b border-[#D4D7CD] text-xs text-[#4B5563]">
               <tr>
                 <th className="text-left font-medium px-4 py-3">Material / SKU</th>
                 <th className="text-left font-medium px-4 py-3">Categoría</th>
@@ -150,7 +150,7 @@ export function InventoryView({
                 <th className="text-right font-medium px-4 py-3">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E7EC]">
+            <tbody className="divide-y divide-[#D4D7CD]">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#6B7280]">
@@ -231,7 +231,7 @@ export function InventoryView({
                             <button
                               type="button"
                               onClick={() => onAdjustStock(mat)}
-                              className="p-1.5 text-[#4B5563] hover:text-[#1D4ED8] hover:bg-[#EFF6FF] rounded"
+                              className="p-1.5 text-[#4B5563] hover:text-[#1D4ED8] hover:bg-[#ECEFE6] rounded"
                               title="Entrada / Salida / Ajuste"
                               aria-label={`Ajustar stock de ${mat.name}`}
                             >
@@ -279,7 +279,7 @@ export function InventoryView({
       {/* Barcode label preview modal */}
       {barcodePreview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm bg-white border border-[#E4E7EC] rounded-lg p-6">
+          <div className="w-full max-w-sm bg-white border border-[#D4D7CD] rounded-lg p-6">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="font-display text-base font-semibold text-[#111827]">
@@ -296,7 +296,7 @@ export function InventoryView({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="py-6 px-4 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md flex flex-col items-center gap-2">
+            <div className="py-6 px-4 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md flex flex-col items-center gap-2">
               <div className="text-xs font-semibold text-[#111827] text-center">
                 {barcodePreview.name}
               </div>
@@ -313,7 +313,7 @@ export function InventoryView({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+                className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
               >
                 Imprimir etiqueta
               </button>

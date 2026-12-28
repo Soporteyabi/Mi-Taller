@@ -311,8 +311,8 @@ export function MasterFormulaView({
   return (
     <div className="space-y-5 print-container">
       {/* Top Workbook Header & Tabs */}
-      <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-        <div className="bg-[#0F4C5C] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+        <div className="bg-[#3A441E] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="text-xs text-white/75 mb-0.5">
               Receta y orden informativa · Sin descuento de stock ni entradas/salidas
@@ -331,7 +331,7 @@ export function MasterFormulaView({
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F4C5C] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#3A441E] bg-white hover:bg-[#F3F4F6] disabled:opacity-60 rounded-md whitespace-nowrap"
             >
               <Save className="w-3.5 h-3.5" />
               {saving ? 'Guardando...' : 'Guardar orden'}
@@ -365,7 +365,7 @@ export function MasterFormulaView({
                   `Orden ${workbook.meta.orderNumber} (${fmtNum(workbook.meta.targetLiters, 1)} L) exportada a PDF.`
                 );
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] rounded-md whitespace-nowrap"
             >
               <FileDown className="w-3.5 h-3.5" />
               Orden PDF
@@ -383,7 +383,7 @@ export function MasterFormulaView({
         </div>
 
         {/* Underline tab bar + legend */}
-        <div className="px-5 bg-white border-b border-[#E4E7EC] flex flex-col md:flex-row md:items-center justify-between gap-2 no-print">
+        <div className="px-5 bg-white border-b border-[#D4D7CD] flex flex-col md:flex-row md:items-center justify-between gap-2 no-print">
           <nav className="flex items-center gap-6 overflow-x-auto" aria-label="Hojas del libro">
             {(
               [
@@ -400,7 +400,7 @@ export function MasterFormulaView({
                   onClick={() => setActiveTab(tab.id)}
                   className={`py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                     active
-                      ? 'border-[#0F4C5C] text-[#0F4C5C]'
+                      ? 'border-[#3A441E] text-[#3A441E]'
                       : 'border-transparent text-[#6B7280] hover:text-[#111827]'
                   }`}
                 >
@@ -424,7 +424,7 @@ export function MasterFormulaView({
         </div>
 
         {/* Shared Scale & KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E4E7EC] bg-[#F9FAFB]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#D4D7CD] bg-[#F9FAFB]">
           <div className="px-4 py-3">
             <div className="text-[11px] text-[#6B7280]">Litros a producir</div>
             <div className="font-mono tabular-nums text-lg font-bold text-[#111827]">
@@ -453,9 +453,9 @@ export function MasterFormulaView({
               Aceite: {selectedOil.name}
             </div>
           </div>
-          <div className="px-4 py-3 bg-[#E6F0F2]">
-            <div className="text-[11px] font-medium text-[#0F4C5C]">Costo total / por litro</div>
-            <div className="font-mono tabular-nums text-lg font-bold text-[#0F4C5C]">
+          <div className="px-4 py-3 bg-[#ECEFE6]">
+            <div className="text-[11px] font-medium text-[#3A441E]">Costo total / por litro</div>
+            <div className="font-mono tabular-nums text-lg font-bold text-[#3A441E]">
               {fmtMoney(order.grandTotalCost)}
             </div>
             <div className="text-[11px] font-mono tabular-nums font-semibold text-[#111827]">
@@ -476,10 +476,10 @@ export function MasterFormulaView({
           TAB 1: ORDEN DE PRODUCCIÓN (Capturas 2, 3, 4)
          ================================================================ */}
       {activeTab === 'orden' && (
-        <div className="space-y-5">
+        <div className="space-y-5 biorg-enter">
           {/* Metadata Grid Card */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#D4D7CD] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-xs text-[#4B5563]">
                 Cambia los <span className="font-semibold text-[#111827]">litros a producir</span> (ej. 12, 13, 15 L en la casilla editable o botones rápidos) y todos los insumos y costos se recalculan al instante.
               </p>
@@ -500,7 +500,7 @@ export function MasterFormulaView({
                       title="Cantidad editable en litros (ej. 12, 13, 15)"
                       className={`inline-flex items-center px-1.5 py-0.5 text-xs font-mono tabular-nums rounded border transition-colors cursor-text ${
                         isCustomActive
-                          ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
+                          ? 'bg-[#3A441E] text-white border-[#3A441E]'
                           : 'bg-[#FEF9C3] text-[#1D4ED8] border-[#D1D5DB] hover:border-[#93C5FD]'
                       }`}
                     >
@@ -540,7 +540,7 @@ export function MasterFormulaView({
                     onClick={() => updateMeta('targetLiters', preset)}
                     className={`px-2 py-1 text-xs font-mono tabular-nums rounded border transition-colors ${
                       Math.abs(workbook.meta.targetLiters - preset) < 0.001
-                        ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
+                        ? 'bg-[#3A441E] text-white border-[#3A441E]'
                         : 'bg-white text-[#374151] border-[#D1D5DB] hover:bg-[#F3F4F6]'
                     }`}
                   >
@@ -550,9 +550,9 @@ export function MasterFormulaView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4E7EC] text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#D4D7CD] text-xs">
               {/* Col 1 */}
-              <div className="divide-y divide-[#E4E7EC]">
+              <div className="divide-y divide-[#D4D7CD]">
                 <div className="grid grid-cols-12 items-center">
                   <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
                     N° de orden
@@ -607,7 +607,7 @@ export function MasterFormulaView({
                       type="button"
                       onClick={handleAutoLot}
                       title="Generar lote automáticamente según fecha y N° de orden"
-                      className="no-print shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F4C5C] bg-[#E6F0F2] hover:bg-[#D1E4E8] border border-[#BFD7DC] rounded transition-colors"
+                      className="no-print shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold text-[#3A441E] bg-[#ECEFE6] hover:bg-[#DCE0D3] border border-[#A9AD9D] rounded transition-colors"
                     >
                       <RefreshCw className="w-2.5 h-2.5" />
                       Auto
@@ -630,7 +630,7 @@ export function MasterFormulaView({
               </div>
 
               {/* Col 2 */}
-              <div className="divide-y divide-[#E4E7EC]">
+              <div className="divide-y divide-[#D4D7CD]">
                 <div className="grid grid-cols-12 items-center">
                   <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
                     Aceite base (uno solo)
@@ -639,7 +639,7 @@ export function MasterFormulaView({
                     <select
                       value={workbook.meta.selectedOilId}
                       onChange={(e) => selectBaseOil(e.target.value)}
-                      className="w-full bg-white text-xs font-semibold text-[#15803D] border border-[#D1D5DB] rounded px-1.5 py-1 focus:outline-none focus:border-[#0F4C5C]"
+                      className="w-full bg-white text-xs font-semibold text-[#15803D] border border-[#D1D5DB] rounded px-1.5 py-1 focus:outline-none focus:border-[#3A441E]"
                     >
                       {workbook.oils.map((o) => (
                         <option key={o.id} value={o.id}>
@@ -711,7 +711,7 @@ export function MasterFormulaView({
               </div>
 
               {/* Col 3 */}
-              <div className="divide-y divide-[#E4E7EC]">
+              <div className="divide-y divide-[#D4D7CD]">
                 <div className="grid grid-cols-12 items-center">
                   <label className="col-span-5 px-3 py-2 bg-[#F3F4F6] font-semibold text-[#111827]">
                     Bodega origen
@@ -754,10 +754,10 @@ export function MasterFormulaView({
           </div>
 
           {/* Insumos Table (Captura 3) */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0F4C5C] text-white">
+                <thead className="bg-[#3A441E] text-white">
                   <tr>
                     <th className="text-left font-semibold px-4 py-2.5 min-w-[230px]">Insumo</th>
                     <th className="text-center font-semibold px-2 py-2.5 w-14">Unidad</th>
@@ -768,7 +768,7 @@ export function MasterFormulaView({
                     <th className="text-left font-semibold px-4 py-2.5 min-w-[210px]">Observaciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-[#D4D7CD]">
                   {order.insumos.map((row) => (
                     <tr key={row.key} className="hover:bg-[#F9FAFB]">
                       <td
@@ -838,7 +838,7 @@ export function MasterFormulaView({
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+                  <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
                     <td className="px-4 py-2.5">Total insumos</td>
                     <td className="px-2 py-2.5 text-center text-[#4B5563] font-normal">g</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">
@@ -859,10 +859,10 @@ export function MasterFormulaView({
           </div>
 
           {/* Empaque, mano de obra y CIF (Captura 4) */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0F4C5C] text-white">
+                <thead className="bg-[#3A441E] text-white">
                   <tr>
                     <th className="text-left font-semibold px-4 py-2.5 min-w-[230px]">
                       Empaque, mano de obra y CIF
@@ -885,7 +885,7 @@ export function MasterFormulaView({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-[#D4D7CD]">
                   {order.packagingComputed.map((item) => (
                     <tr key={item.id} className="hover:bg-[#F9FAFB]">
                       <td className="px-4 py-2 font-medium text-[#1D4ED8]">{item.name}</td>
@@ -947,7 +947,7 @@ export function MasterFormulaView({
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-[#E6F0F2] font-bold text-[#111827]">
+                  <tr className="bg-[#ECEFE6] font-bold text-[#111827]">
                     <td className="px-4 py-2.5" colSpan={5}>
                       Total empaque, MO y CIF
                     </td>
@@ -962,7 +962,7 @@ export function MasterFormulaView({
           </div>
 
           {/* Financial Totals Strip */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E7EC]">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D4D7CD]">
             <div className="p-4">
               <div className="text-xs text-[#6B7280]">Total insumos</div>
               <div className="font-mono tabular-nums text-lg font-bold text-[#111827] mt-0.5">
@@ -975,15 +975,15 @@ export function MasterFormulaView({
                 {fmtMoney(order.totalPackagingCost)}
               </div>
             </div>
-            <div className="p-4 bg-[#E6F0F2]">
-              <div className="text-xs font-semibold text-[#0F4C5C]">
+            <div className="p-4 bg-[#ECEFE6]">
+              <div className="text-xs font-semibold text-[#3A441E]">
                 Costo total de la orden
               </div>
-              <div className="font-mono tabular-nums text-xl font-bold text-[#0F4C5C] mt-0.5">
+              <div className="font-mono tabular-nums text-xl font-bold text-[#3A441E] mt-0.5">
                 {fmtMoney(order.grandTotalCost)}
               </div>
             </div>
-            <div className="p-4 bg-[#0F4C5C] text-white">
+            <div className="p-4 bg-[#3A441E] text-white">
               <div className="text-xs text-white/80">
                 Costo por litro (
                 {workbook.meta.realLiters !== null &&
@@ -1022,18 +1022,18 @@ export function MasterFormulaView({
               : order.costPerLiter;
 
             return (
-              <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-                <div className="bg-[#0F4C5C] text-white px-4 py-2.5">
+              <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+                <div className="bg-[#3A441E] text-white px-4 py-2.5">
                   <h3 className="text-xs sm:text-sm font-semibold">Cierre de la OP</h3>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
-                    <tbody className="divide-y divide-[#E4E7EC]">
+                    <tbody className="divide-y divide-[#D4D7CD]">
                       <tr className="hover:bg-[#F9FAFB]">
                         <td className="px-4 py-2 font-medium text-[#111827] w-[260px]">
                           Producción estimada (L)
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#15803D] w-[150px] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-[#15803D] w-[150px] border-l border-[#D4D7CD]">
                           {fmtNum(calc.targetLiters, 1)}
                         </td>
                         <td className="px-4 py-2 text-[11px] italic text-[#4B5563]">
@@ -1044,7 +1044,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-medium text-[#111827]">
                           Producción real (L)
                         </td>
-                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#D4D7CD]">
                           <input
                             type="number"
                             step="0.1"
@@ -1063,7 +1063,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-medium text-[#111827]">
                           Rendimiento real vs. estimado
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827] border-l border-[#D4D7CD]">
                           {yieldPct !== null ? `${fmtNum(yieldPct, 1)}%` : ''}
                         </td>
                         <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
@@ -1073,7 +1073,7 @@ export function MasterFormulaView({
                           Merma (L)
                         </td>
                         <td
-                          className={`px-3 py-2 text-right font-mono tabular-nums font-medium border-l border-[#E4E7EC] ${
+                          className={`px-3 py-2 text-right font-mono tabular-nums font-medium border-l border-[#D4D7CD] ${
                             mermaL !== null && mermaL > 0
                               ? 'text-[#B91C1C]'
                               : mermaL !== null && mermaL < 0
@@ -1089,7 +1089,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-bold text-[#111827]">
                           Costo total del lote ($)
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#D4D7CD]">
                           {fmtMoneyRound(order.grandTotalCost)}
                         </td>
                         <td className="px-4 py-2 text-[11px] italic text-[#4B5563]" />
@@ -1098,7 +1098,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-bold text-[#111827]">
                           Costo por litro ($/L)
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-[#111827] border-l border-[#D4D7CD]">
                           {fmtMoneyRound(effectiveCostPerL)}
                         </td>
                         <td className="px-4 py-2 text-[11px] italic text-[#4B5563]">
@@ -1109,7 +1109,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-medium text-[#111827]">
                           Estado
                         </td>
-                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#D4D7CD]">
                           <select
                             value={workbook.meta.status || 'Abierta'}
                             onChange={(e) =>
@@ -1129,7 +1129,7 @@ export function MasterFormulaView({
                         <td className="px-4 py-2 font-medium text-[#111827]">
                           Firma del responsable
                         </td>
-                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#E4E7EC]">
+                        <td className="px-3 py-1.5 bg-[#FEF9C3] border-l border-[#D4D7CD]">
                           <input
                             type="text"
                             value={workbook.meta.responsibleSignature ?? 'Washington'}
@@ -1154,12 +1154,12 @@ export function MasterFormulaView({
           TAB 2: FÓRMULA MAESTRA (Capturas iniciales 1–3)
          ================================================================ */}
       {activeTab === 'formula' && (
-        <div className="space-y-5">
+        <div className="space-y-5 biorg-enter">
           {/* Aceites / grasas */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0F4C5C] text-white">
+                <thead className="bg-[#3A441E] text-white">
                   <tr>
                     <th className="text-left font-semibold px-4 py-2.5 min-w-[220px]">
                       Aceite / grasa
@@ -1181,7 +1181,7 @@ export function MasterFormulaView({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-[#D4D7CD]">
                   <tr>
                     <td className="px-3 py-2 bg-[#FEF9C3]">
                       <select
@@ -1264,7 +1264,7 @@ export function MasterFormulaView({
                     </td>
                   </tr>
 
-                  <tr className="bg-[#E6F0F2] font-semibold text-[#111827]">
+                  <tr className="bg-[#ECEFE6] font-semibold text-[#111827]">
                     <td className="px-4 py-2.5">Total aceites</td>
                     <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                       {fmtNum(calc.totalOilG, 0)}
@@ -1285,12 +1285,12 @@ export function MasterFormulaView({
 
           {/* Parámetros + Cálculo del lote */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-              <div className="bg-[#0F4C5C] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
+            <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+              <div className="bg-[#3A441E] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
                 <span>Parámetros</span>
                 <span>Valor</span>
               </div>
-              <div className="divide-y divide-[#E4E7EC] text-xs">
+              <div className="divide-y divide-[#D4D7CD] text-xs">
                 {(
                   [
                     {
@@ -1409,12 +1409,12 @@ export function MasterFormulaView({
               </div>
             </div>
 
-            <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden h-fit">
-              <div className="bg-[#0F4C5C] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
+            <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden h-fit">
+              <div className="bg-[#3A441E] text-white px-4 py-2.5 text-xs font-semibold flex justify-between">
                 <span>Cálculo del lote ({fmtNum(calc.targetLiters, 1)} L)</span>
                 <span>Valor</span>
               </div>
-              <div className="divide-y divide-[#E4E7EC] text-xs">
+              <div className="divide-y divide-[#D4D7CD] text-xs">
                 {[
                   {
                     label: 'KOH puro para saponificación completa',
@@ -1482,7 +1482,7 @@ export function MasterFormulaView({
                   <div
                     key={row.label}
                     className={`px-4 py-2.5 flex items-start justify-between gap-4 ${
-                      row.highlight ? 'bg-[#E6F0F2]' : ''
+                      row.highlight ? 'bg-[#ECEFE6]' : ''
                     }`}
                   >
                     <div>
@@ -1513,8 +1513,8 @@ export function MasterFormulaView({
           </div>
 
           {/* Aditivos */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-            <div className="bg-[#0F4C5C] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+            <div className="bg-[#3A441E] text-white px-4 py-2.5 flex items-center justify-between text-xs font-semibold">
               <span>
                 Aditivos (se agregan al final sobre {fmtNum(calc.finalBaseMassG, 0)} g de masa final base)
               </span>
@@ -1529,7 +1529,7 @@ export function MasterFormulaView({
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#E6F0F2] text-[#111827] border-b border-[#E4E7EC]">
+                <thead className="bg-[#ECEFE6] text-[#111827] border-b border-[#D4D7CD]">
                   <tr>
                     <th className="text-left font-semibold px-4 py-2 min-w-[230px]">
                       Aditivo
@@ -1546,7 +1546,7 @@ export function MasterFormulaView({
                     <th className="w-10" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-[#D4D7CD]">
                   {calc.additivesComputed.map((ad) => (
                     <tr key={ad.id}>
                       <td className="px-4 py-2.5">
@@ -1617,14 +1617,14 @@ export function MasterFormulaView({
           TAB 3: ACEITES PERMITIDOS (Captura 1)
          ================================================================ */}
       {activeTab === 'aceites' && (
-        <div className="space-y-5">
-          <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#E4E7EC] text-xs italic text-[#4B5563]">
+        <div className="space-y-5 biorg-enter">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#D4D7CD] text-xs italic text-[#4B5563]">
               Coco NO está en esta lista a propósito. El ricino está en la última fila y se agrega aparte, como % del aceite total.
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-[#0F4C5C] text-white">
+                <thead className="bg-[#3A441E] text-white">
                   <tr>
                     <th className="text-left font-semibold px-4 py-2.5 min-w-[210px]">
                       Aceite permitido
@@ -1643,14 +1643,14 @@ export function MasterFormulaView({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E7EC]">
+                <tbody className="divide-y divide-[#D4D7CD]">
                   {workbook.oils.map((oil) => {
                     const isSelected = oil.id === workbook.meta.selectedOilId;
                     const costEmpty = !oil.costPerKg || oil.costPerKg <= 0;
                     return (
                       <tr
                         key={oil.id}
-                        className={isSelected ? 'bg-[#E6F0F2]/60' : 'hover:bg-[#F9FAFB]'}
+                        className={isSelected ? 'bg-[#ECEFE6]/60' : 'hover:bg-[#F9FAFB]'}
                       >
                         <td className="px-4 py-2.5">
                           <input
@@ -1709,8 +1709,8 @@ export function MasterFormulaView({
                             }}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded whitespace-nowrap transition-colors ${
                               isSelected
-                                ? 'bg-[#0F4C5C] text-white'
-                                : 'bg-white text-[#0F4C5C] border border-[#0F4C5C]/30 hover:bg-[#E6F0F2]'
+                                ? 'bg-[#3A441E] text-white'
+                                : 'bg-white text-[#3A441E] border border-[#3A441E]/30 hover:bg-[#ECEFE6]'
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3" />}
@@ -1777,7 +1777,7 @@ export function MasterFormulaView({
           </div>
 
           {/* General Trends */}
-          <div className="bg-white border border-[#E4E7EC] rounded-lg p-5">
+          <div className="bg-white border border-[#D4D7CD] rounded-lg p-5">
             <h3 className="text-xs font-bold text-[#111827] mb-2">
               Tendencias generales a validar en ensayos (no son mediciones de tu fórmula)
             </h3>

@@ -85,9 +85,9 @@ export function RunBatchModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-2xl bg-white border border-[#E4E7EC] rounded-lg my-8"
+        className="w-full max-w-2xl bg-white border border-[#D4D7CD] rounded-lg my-8"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E4E7EC]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D4D7CD]">
           <div>
             <h2 className="font-display text-base font-semibold text-[#111827]">
               Ejecutar lote de producción
@@ -120,7 +120,7 @@ export function RunBatchModal({
                   required
                   value={multiplier}
                   onChange={(e) => setMultiplier(e.target.value)}
-                  className="w-28 px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+                  className="w-28 px-3 py-2 text-sm font-mono tabular-nums border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
                 />
                 <div className="flex items-center gap-1">
                   {['0.5', '1', '2', '5'].map((preset) => (
@@ -131,7 +131,7 @@ export function RunBatchModal({
                       className={`px-2.5 py-1.5 text-xs font-mono rounded border transition-colors ${
                         multiplier === preset
                           ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                          : 'bg-white text-[#374151] border-[#E4E7EC] hover:bg-[#F3F4F6]'
+                          : 'bg-white text-[#374151] border-[#D4D7CD] hover:bg-[#F3F4F6]'
                       }`}
                     >
                       {preset}×
@@ -141,7 +141,7 @@ export function RunBatchModal({
               </div>
             </div>
 
-            <div className="px-4 py-2.5 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md text-xs flex items-center justify-between">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs flex items-center justify-between">
               <span className="text-[#6B7280]">Rendimiento estimado</span>
               <span className="font-mono tabular-nums text-sm font-semibold text-[#111827]">
                 {formatNumber(producedQty)} {recipe.yieldUnit}
@@ -149,9 +149,9 @@ export function RunBatchModal({
             </div>
           </div>
 
-          <div className="border border-[#E4E7EC] rounded-md overflow-hidden">
+          <div className="border border-[#D4D7CD] rounded-md overflow-hidden">
             <table className="w-full text-xs">
-              <thead className="bg-[#F9FAFB] border-b border-[#E4E7EC] text-[#4B5563]">
+              <thead className="bg-[#F9FAFB] border-b border-[#D4D7CD] text-[#4B5563]">
                 <tr>
                   <th className="text-left font-medium px-3 py-2">Insumo</th>
                   <th className="text-right font-medium px-3 py-2">Requerido</th>
@@ -160,7 +160,7 @@ export function RunBatchModal({
                   <th className="text-right font-medium px-3 py-2">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E4E7EC]">
+              <tbody className="divide-y divide-[#D4D7CD]">
                 {requirements.map((row) => (
                   <tr key={row.materialId}>
                     <td className="px-3 py-2.5">
@@ -195,7 +195,7 @@ export function RunBatchModal({
             </table>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#E4E7EC] rounded-md text-xs">
+          <div className="grid grid-cols-3 gap-4 px-4 py-3 bg-[#F9FAFB] border border-[#D4D7CD] rounded-md text-xs">
             <div>
               <div className="text-[#6B7280]">Materiales</div>
               <div className="font-mono tabular-nums text-sm font-semibold text-[#111827] mt-0.5">
@@ -226,7 +226,7 @@ export function RunBatchModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Orden de cliente #402, turno mañana"
-              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-sm border border-[#D1D5DB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#7A8452]/25 focus:border-[#3A441E]"
             />
           </div>
 
@@ -237,7 +237,7 @@ export function RunBatchModal({
           )}
           {error && <p className="text-xs text-[#B91C1C] font-medium">{error}</p>}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4E7EC]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D4D7CD]">
             <button
               type="button"
               onClick={onClose}
@@ -248,7 +248,7 @@ export function RunBatchModal({
             <button
               type="submit"
               disabled={running || !canRun}
-              className="px-4 py-2 text-sm font-medium text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-md whitespace-nowrap"
+              className="px-4 py-2 text-sm font-medium text-white bg-[#3A441E] hover:bg-[#565E2E] disabled:opacity-50 rounded-md whitespace-nowrap"
             >
               {running ? 'Procesando...' : 'Ejecutar lote y descontar'}
             </button>
