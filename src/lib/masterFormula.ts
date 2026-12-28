@@ -239,7 +239,7 @@ export const DEFAULT_ORDER_META: ProductionOrderMeta = {
   orderNumber: 'N°0005',
   date: '2026-12-26',
   product: 'Jabón líquido potásico (ropa y pisos)',
-  lotCode: 'L-20261226-05',
+  lotCode: 'L-2612-05',
   responsible: 'WASHINGTON',
   sourceWarehouse: 'INSUMOS',
   destWarehouse: 'TERMINADO',

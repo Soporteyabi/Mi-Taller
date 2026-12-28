@@ -103,20 +103,20 @@ function parseOptionalNumber(raw: string): number | null {
 
 function generateLotCode(dateStr: string, orderNumber: string): string {
   const cleanDate = dateStr.trim();
-  let ymd = '';
-  const isoMatch = cleanDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let yy = '';
+  let mm = '';
+  const isoMatch = cleanDate.match(/^(\d{4})-(\d{2})/);
   if (isoMatch) {
-    ymd = `${isoMatch[1]}${isoMatch[2]}${isoMatch[3]}`;
+    yy = isoMatch[1].slice(-2);
+    mm = isoMatch[2];
   } else {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    ymd = `${y}${m}${d}`;
+    yy = String(now.getFullYear()).slice(-2);
+    mm = String(now.getMonth() + 1).padStart(2, '0');
   }
   const numMatch = orderNumber.match(/(\d+)\s*$/);
   const seq = numMatch ? String(parseInt(numMatch[1], 10)).padStart(2, '0') : '01';
-  return `L-${ymd}-${seq}`;
+  return `L-${yy}${mm}-${seq}`;
 }
 
 export function MasterFormulaView({
@@ -134,6 +134,7 @@ export function MasterFormulaView({
     normalizeWorkbook(savedWorkbook)
   );
   const [saving, setSaving] = useState(false);
+  const [customLiters, setCustomLiters] = useState<string>('10');
 
   useEffect(() => {
     if (savedFormula) {
@@ -480,10 +481,59 @@ export function MasterFormulaView({
           <div className="bg-white border border-[#E4E7EC] rounded-lg overflow-hidden">
             <div className="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#E4E7EC] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <p className="text-xs text-[#4B5563]">
-                Cambia los <span className="font-semibold text-[#111827]">litros a producir</span> (10, 20, 30 L o cualquier cantidad) y todos los insumos y costos se recalculan al instante.
+                Cambia los <span className="font-semibold text-[#111827]">litros a producir</span> (ej. 12, 13, 15 L en la casilla editable o botones rápidos) y todos los insumos y costos se recalculan al instante.
               </p>
               <div className="flex flex-wrap items-center gap-1 shrink-0">
-                {[10, 20, 30, 50, 100].map((preset) => (
+                {(() => {
+                  const parsedCustom = Number(customLiters);
+                  const isCustomActive =
+                    Number.isFinite(parsedCustom) &&
+                    parsedCustom > 0 &&
+                    Math.abs(workbook.meta.targetLiters - parsedCustom) < 0.001;
+                  return (
+                    <div
+                      onClick={() => {
+                        if (Number.isFinite(parsedCustom) && parsedCustom > 0) {
+                          updateMeta('targetLiters', parsedCustom);
+                        }
+                      }}
+                      title="Cantidad editable en litros (ej. 12, 13, 15)"
+                      className={`inline-flex items-center px-1.5 py-0.5 text-xs font-mono tabular-nums rounded border transition-colors cursor-text ${
+                        isCustomActive
+                          ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
+                          : 'bg-[#FEF9C3] text-[#1D4ED8] border-[#D1D5DB] hover:border-[#93C5FD]'
+                      }`}
+                    >
+                      <input
+                        type="number"
+                        min="0.1"
+                        max="100000"
+                        step="0.5"
+                        value={customLiters}
+                        aria-label="Litros personalizados"
+                        onFocus={(e) => {
+                          e.target.select();
+                          if (Number.isFinite(parsedCustom) && parsedCustom > 0) {
+                            updateMeta('targetLiters', parsedCustom);
+                          }
+                        }}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setCustomLiters(raw);
+                          const n = Number(raw);
+                          if (Number.isFinite(n) && n > 0 && n <= 100000) {
+                            updateMeta('targetLiters', n);
+                          }
+                        }}
+                        className={`w-10 text-right bg-transparent font-mono tabular-nums font-semibold focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                          isCustomActive ? 'text-white' : 'text-[#1D4ED8]'
+                        }`}
+                      />
+                      <span className="ml-1 font-medium">L</span>
+                    </div>
+                  );
+                })()}
+                {[20, 30, 50, 100].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -747,30 +797,38 @@ export function MasterFormulaView({
                           className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
                         />
                       </td>
-                      <td
-                        className={`px-2 py-1.5 text-right ${
-                          row.editableCost ? 'bg-[#FEF9C3]' : ''
-                        }`}
-                      >
-                        {row.linkedFromOils ? (
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab('aceites')}
-                            className="font-mono tabular-nums font-medium text-[#15803D] hover:underline"
-                            title="Editar precio en la hoja Aceites permitidos"
-                          >
-                            {fmtNum(row.costPerKg, 2)}
-                          </button>
-                        ) : (
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={row.costPerKg}
-                            onChange={(e) => updateInsumoCost(row.key, e.target.value)}
-                            className="w-full text-right font-mono tabular-nums text-[#1D4ED8] font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none"
-                          />
-                        )}
+                      <td className="px-2 py-1.5 text-right bg-[#FEF9C3]">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={row.costPerKg}
+                          title={
+                            row.linkedFromOils
+                              ? 'Editable aquí y sincronizado con la hoja Aceites permitidos'
+                              : undefined
+                          }
+                          onChange={(e) => {
+                            const raw = Number(e.target.value);
+                            const safeVal = Number.isFinite(raw) && raw >= 0 ? raw : 0;
+                            if (row.key === 'baseOil') {
+                              updateOil(selectedOil.id, {
+                                costPerKg: safeVal,
+                                pendingCost: false,
+                              });
+                            } else if (row.key === 'castorOil') {
+                              setWorkbook((prev) => ({
+                                ...prev,
+                                castorCostPerKg: safeVal,
+                              }));
+                            } else {
+                              updateInsumoCost(row.key, e.target.value);
+                            }
+                          }}
+                          className={`w-full text-right font-mono tabular-nums font-medium bg-transparent border-b border-transparent focus:border-[#93C5FD] focus:outline-none ${
+                            row.linkedFromOils ? 'text-[#15803D]' : 'text-[#1D4ED8]'
+                          }`}
+                        />
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums font-medium text-[#111827]">
                         {fmtNum(row.cost, 2)}
