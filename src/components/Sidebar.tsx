@@ -70,7 +70,7 @@ export function Sidebar({
     <div className="h-full flex flex-col bg-white border-r border-[#E4E7EC]">
       <div className="h-16 px-6 flex items-center justify-between border-b border-[#E4E7EC]">
         <span className="font-display text-lg font-bold tracking-tight text-[#111827] whitespace-nowrap">
-          TallerBase
+          Mi Taller
         </span>
         <button
           type="button"

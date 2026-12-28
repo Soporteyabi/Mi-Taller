@@ -332,7 +332,7 @@ function WorkshopApp() {
   if (!authReady) {
     return (
       <div className="min-h-screen bg-[#F6F7F8] flex items-center justify-center text-sm text-[#6B7280]">
-        Cargando TallerBase...
+        Cargando Mi Taller...
       </div>
     );
   }

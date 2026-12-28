@@ -179,7 +179,7 @@ export function exportManagementExcel(data: ReportPayload): void {
   ];
   XLSX.utils.book_append_sheet(wb, wsMov, 'Movimientos');
 
-  XLSX.writeFile(wb, `TallerBase_Reporte_${getFileStamp()}.xlsx`);
+  XLSX.writeFile(wb, `Mi_Taller_Reporte_${getFileStamp()}.xlsx`);
 }
 
 export function exportManagementPdf(
@@ -200,7 +200,7 @@ export function exportManagementPdf(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  doc.text('TallerBase', 14, 12);
+  doc.text('Mi Taller', 14, 12);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   const titles = {
@@ -381,11 +381,11 @@ export function exportManagementPdf(
     doc.setFontSize(8);
     doc.setTextColor(107, 114, 128);
     doc.text(
-      `Generado con TallerBase · Página ${i} de ${pageCount}`,
+      `Generado con Mi Taller · Página ${i} de ${pageCount}`,
       14,
       doc.internal.pageSize.getHeight() - 8
     );
   }
 
-  doc.save(`TallerBase_${scope}_${getFileStamp()}.pdf`);
+  doc.save(`Mi_Taller_${scope}_${getFileStamp()}.pdf`);
 }

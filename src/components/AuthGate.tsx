@@ -35,7 +35,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
       <div className="flex-1 flex flex-col justify-between p-8 sm:p-12 lg:p-16 max-w-2xl mx-auto lg:mx-0 lg:w-1/2">
         <div>
           <span className="font-display text-xl font-bold tracking-tight text-[#111827]">
-            TallerBase
+            Mi Taller
           </span>
         </div>
 
@@ -116,7 +116,7 @@ export function AuthGate({ onSignedIn }: AuthGateProps) {
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-[#1E293B] text-white/80 gap-3">
             <Package className="w-12 h-12" />
-            <span className="font-display text-lg font-semibold">TallerBase</span>
+            <span className="font-display text-lg font-semibold">Mi Taller</span>
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent flex items-end p-12">

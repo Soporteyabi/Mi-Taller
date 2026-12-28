@@ -245,7 +245,7 @@ export function DriveView({
           Conecta tu Google Drive para revisar órdenes de producción
         </h2>
         <p className="text-sm text-[#4B5563] leading-relaxed mb-6">
-          TallerBase accederá en modo de solo lectura a tus archivos de{' '}
+          Mi Taller accederá en modo de solo lectura a tus archivos de{' '}
           <strong className="text-[#111827]">Google Drive</strong> y{' '}
           <strong className="text-[#111827]">Google Sheets</strong> para que
           puedas navegar carpetas, buscar tus órdenes de producción y revisar
