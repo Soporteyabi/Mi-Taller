@@ -9,7 +9,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { FileDown, FileSpreadsheet, Menu, Printer } from 'lucide-react';
+import { ExternalLink, FileDown, FileSpreadsheet, Menu, Printer, X } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { MaterialModal } from './components/MaterialModal';
@@ -76,12 +76,94 @@ const PAGE_TITLES: Record<AppTab, string> = {
   reports: 'Reportes para gerencia',
 };
 
+const SHORT_LABELS: Record<AppTab, string> = {
+  dashboard: 'Panel en vivo',
+  master: 'Fórmula maestra',
+  history: 'Historial',
+  purchase: 'Orden de compra',
+  process: 'Proceso y calidad',
+  lab: 'Criterios y ensayos',
+  inventory: 'Inventario',
+  recipes: 'Fórmulas',
+  drive: 'Órdenes Drive',
+  scanner: 'Escáner',
+  alerts: 'Alertas',
+  reports: 'Reportes',
+};
+
+const VALID_TABS: AppTab[] = [
+  'dashboard',
+  'master',
+  'history',
+  'purchase',
+  'process',
+  'lab',
+  'inventory',
+  'recipes',
+  'drive',
+  'scanner',
+  'alerts',
+  'reports',
+];
+
+const STOCK_ONLY_TABS: AppTab[] = ['inventory', 'scanner', 'alerts'];
+
+function readTabFromHash(): AppTab {
+  try {
+    const raw = window.location.hash.replace(/^#/, '').trim() as AppTab;
+    return VALID_TABS.includes(raw) ? raw : 'master';
+  } catch {
+    return 'master';
+  }
+}
+
 function WorkshopApp() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [driveToken, setDriveToken] = useState<string | null>(() => getCachedDriveToken());
-  const [activeTab, setActiveTab] = useState<AppTab>('master');
+  const [activeTab, setActiveTabState] = useState<AppTab>(() => readTabFromHash());
+  const [visitedTabs, setVisitedTabs] = useState<AppTab[]>(() => [readTabFromHash()]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const setActiveTab = (tab: AppTab) => {
+    setActiveTabState(tab);
+    setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+    try {
+      const targetHash = `#${tab}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, '', targetHash);
+      }
+    } catch {
+      // Ignore history errors
+    }
+  };
+
+  const closeVisitedTab = (tab: AppTab) => {
+    setVisitedTabs((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((t) => t !== tab);
+      if (activeTab === tab) {
+        const fallback = next[next.length - 1] || 'master';
+        setActiveTabState(fallback);
+        try {
+          window.history.replaceState(null, '', `#${fallback}`);
+        } catch {
+          // Ignore history errors
+        }
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const tab = readTabFromHash();
+      setActiveTabState(tab);
+      setVisitedTabs((prev) => (prev.includes(tab) ? prev : [...prev, tab]));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const [materials, setMaterials] = useState<Material[]>([]);
   const [materialLots, setMaterialLots] = useState<MaterialLot[]>([]);
@@ -107,10 +189,12 @@ function WorkshopApp() {
     open: boolean;
     material?: Material | null;
     initialBarcode?: string;
+    minimized?: boolean;
   }>({ open: false });
   const [recipeModal, setRecipeModal] = useState<{
     open: boolean;
     recipe?: Recipe | null;
+    minimized?: boolean;
   }>({ open: false });
   const [stockModal, setStockModal] = useState<{
     material: Material;
@@ -362,6 +446,15 @@ function WorkshopApp() {
     [materials]
   );
 
+  useEffect(() => {
+    if (settings.ownerId && settings.stockTrackingEnabled === false) {
+      if (STOCK_ONLY_TABS.includes(activeTab)) {
+        setActiveTab('master');
+      }
+      setVisitedTabs((prev) => prev.filter((t) => !STOCK_ONLY_TABS.includes(t)));
+    }
+  }, [settings.ownerId, settings.stockTrackingEnabled, activeTab]);
+
   const handleSeedDemo = async () => {
     if (!uid) return;
     setSeeding(true);
@@ -430,8 +523,11 @@ function WorkshopApp() {
         settings.seeded,
         next
       );
-      if (!next && (activeTab === 'inventory' || activeTab === 'scanner' || activeTab === 'alerts')) {
+      if (!next && STOCK_ONLY_TABS.includes(activeTab)) {
         setActiveTab('master');
+      }
+      if (!next) {
+        setVisitedTabs((prev) => prev.filter((t) => !STOCK_ONLY_TABS.includes(t)));
       }
       showToast(
         next
@@ -473,6 +569,16 @@ function WorkshopApp() {
             <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#092A58] truncate">
               {PAGE_TITLES[activeTab]}
             </h1>
+            <a
+              href={`#${activeTab}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Abrir este módulo en una nueva pestaña del navegador"
+              aria-label="Abrir este módulo en una nueva pestaña"
+              className="p-1.5 text-[#667A96] hover:text-[#087BFF] hover:bg-[#EBF3FE] rounded-lg transition-colors shrink-0 no-print"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -510,9 +616,44 @@ function WorkshopApp() {
           </div>
         </header>
 
+        {/* Open modules strip (keeps visited views mounted so you never lose progress) */}
+        {visitedTabs.length > 1 && (
+          <div className="no-print border-b border-[#DCE6F3] bg-white/80 backdrop-blur-xs px-4 sm:px-8 flex items-center gap-1.5 overflow-x-auto py-1.5">
+            {visitedTabs.map((tab) => {
+              const isCurrent = tab === activeTab;
+              return (
+                <div
+                  key={tab}
+                  className={`inline-flex items-center rounded-lg border text-xs transition-all shrink-0 ${
+                    isCurrent
+                      ? 'bg-[#EBF3FE] border-[#087BFF]/45 text-[#092A58] font-semibold'
+                      : 'bg-white border-[#DCE6F3] text-[#4E627E] hover:border-[#C2D4EA] hover:text-[#092A58]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className="pl-2.5 pr-1.5 py-1 whitespace-nowrap"
+                  >
+                    {SHORT_LABELS[tab]}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => closeVisitedTab(tab)}
+                    className="pr-1.5 pl-0.5 py-1 text-[#8FA3BC] hover:text-[#B91C1C]"
+                    title={`Cerrar pestaña ${SHORT_LABELS[tab]}`}
+                    aria-label={`Cerrar pestaña ${SHORT_LABELS[tab]}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Main workspace */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1420px] w-full">
-          <div key={activeTab} className="biorg-enter">
           {loadingData && materials.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {[0, 1, 2, 3].map((i) => (
@@ -522,165 +663,219 @@ function WorkshopApp() {
                 />
               ))}
             </div>
-          ) : activeTab === 'master' ? (
-            <MasterFormulaView
-              uid={user.uid}
-              workshopName={settings.workshopName || 'Mi Taller'}
-              savedFormula={savedMasterFormula}
-              savedWorkbook={savedWorkbook}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'history' ? (
-            <OrderHistoryView
-              workshopName={settings.workshopName || 'Mi Taller'}
-              entries={orderHistory}
-              onGoToMaster={() => setActiveTab('master')}
-              onRestoreOrder={async (formula, workbook, label) => {
-                await Promise.all([
-                  saveMasterFormula(user.uid, {
-                    id: savedMasterFormula?.id || 'jabon-liquido-potasico',
-                    ...formula,
-                  }),
-                  saveProductionOrderWorkbook(user.uid, 'orden-activa', workbook),
-                ]);
-                showToast(`Orden ${label} cargada como orden activa.`);
-                setActiveTab('master');
-              }}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'purchase' ? (
-            <PurchaseOrderView
-              uid={user.uid}
-              workshopName={settings.workshopName || 'Mi Taller'}
-              savedFormula={savedMasterFormula}
-              savedWorkbook={savedWorkbook}
-              materials={materials}
-              materialLots={materialLots}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'process' ? (
-            <ProcessView
-              uid={user.uid}
-              workshopName={settings.workshopName || 'Mi Taller'}
-              savedWorkbook={savedWorkbook}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'lab' ? (
-            <LabGuideView
-              uid={user.uid}
-              workshopName={settings.workshopName || 'Mi Taller'}
-              savedFormula={savedMasterFormula}
-              savedWorkbook={savedWorkbook}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'dashboard' ? (
-            <DashboardView
-              currency={settings.currency}
-              settings={settings}
-              materials={materials}
-              recipes={recipes}
-              movements={movements}
-              batches={batches}
-              orderHistory={orderHistory}
-              activeOrderMeta={savedWorkbook?.meta ?? null}
-              seeding={seeding}
-              onSeedDemo={handleSeedDemo}
-              onNewMaterial={() => setMaterialModal({ open: true })}
-              onNavigate={setActiveTab}
-              onAdjustStock={(mat, suggestedQty) =>
-                setStockModal({
-                  material: mat,
-                  defaultType: 'entrada',
-                  defaultQty: suggestedQty,
-                  defaultReference: 'Reposición alerta',
-                })
-              }
-            />
-          ) : activeTab === 'inventory' ? (
-            <InventoryView
-              currency={settings.currency}
-              materials={materials}
-              materialLots={materialLots}
-              onNewMaterial={() => setMaterialModal({ open: true })}
-              onEditMaterial={(mat) => setMaterialModal({ open: true, material: mat })}
-              onAdjustStock={(mat) => setStockModal({ material: mat, defaultType: 'entrada' })}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'recipes' ? (
-            <RecipesView
-              currency={settings.currency}
-              materials={materials}
-              recipes={recipes}
-              batches={batches}
-              stockTrackingEnabled={stockTrackingEnabled}
-              onNewRecipe={() => setRecipeModal({ open: true })}
-              onEditRecipe={(rec) => setRecipeModal({ open: true, recipe: rec })}
-              onRunBatch={(rec) => setRunBatchRecipe(rec)}
-              onNotify={showToast}
-            />
-          ) : activeTab === 'drive' ? (
-            <DriveView
-              driveToken={driveToken}
-              onConnectDrive={handleConnectDrive}
-              onTokenExpired={() => {
-                clearDriveToken();
-                setDriveToken(null);
-              }}
-            />
-          ) : activeTab === 'scanner' ? (
-            <ScannerView
-              currency={settings.currency}
-              materials={materials}
-              onAdjustStock={(mat, type, reference) =>
-                setStockModal({
-                  material: mat,
-                  defaultType: type,
-                  defaultReference: reference,
-                })
-              }
-              onEditMaterial={(mat) => setMaterialModal({ open: true, material: mat })}
-              onCreateWithBarcode={(barcode) =>
-                setMaterialModal({ open: true, initialBarcode: barcode })
-              }
-            />
-          ) : activeTab === 'alerts' ? (
-            <AlertsView
-              currency={settings.currency}
-              settings={settings}
-              materials={materials}
-              recipes={recipes}
-              movements={movements}
-              batches={batches}
-              onAdjustStock={(mat, suggestedQty) =>
-                setStockModal({
-                  material: mat,
-                  defaultType: 'entrada',
-                  defaultQty: suggestedQty,
-                  defaultReference: 'Reposición sugerida',
-                })
-              }
-            />
           ) : (
-            <ReportsView
-              currency={settings.currency}
-              settings={settings}
-              materials={materials}
-              recipes={recipes}
-              movements={movements}
-              batches={batches}
-              onNotify={showToast}
-            />
+            <>
+              {visitedTabs.includes('master') && (
+                <div className={activeTab === 'master' ? 'biorg-enter' : 'hidden'}>
+                  <MasterFormulaView
+                    uid={user.uid}
+                    workshopName={settings.workshopName || 'Mi Taller'}
+                    savedFormula={savedMasterFormula}
+                    savedWorkbook={savedWorkbook}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('history') && (
+                <div className={activeTab === 'history' ? 'biorg-enter' : 'hidden'}>
+                  <OrderHistoryView
+                    workshopName={settings.workshopName || 'Mi Taller'}
+                    entries={orderHistory}
+                    onGoToMaster={() => setActiveTab('master')}
+                    onRestoreOrder={async (formula, workbook, label) => {
+                      await Promise.all([
+                        saveMasterFormula(user.uid, {
+                          id: savedMasterFormula?.id || 'jabon-liquido-potasico',
+                          ...formula,
+                        }),
+                        saveProductionOrderWorkbook(user.uid, 'orden-activa', workbook),
+                      ]);
+                      showToast(`Orden ${label} cargada como orden activa.`);
+                      setActiveTab('master');
+                    }}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('purchase') && (
+                <div className={activeTab === 'purchase' ? 'biorg-enter' : 'hidden'}>
+                  <PurchaseOrderView
+                    uid={user.uid}
+                    workshopName={settings.workshopName || 'Mi Taller'}
+                    savedFormula={savedMasterFormula}
+                    savedWorkbook={savedWorkbook}
+                    materials={materials}
+                    materialLots={materialLots}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('process') && (
+                <div className={activeTab === 'process' ? 'biorg-enter' : 'hidden'}>
+                  <ProcessView
+                    uid={user.uid}
+                    workshopName={settings.workshopName || 'Mi Taller'}
+                    savedWorkbook={savedWorkbook}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('lab') && (
+                <div className={activeTab === 'lab' ? 'biorg-enter' : 'hidden'}>
+                  <LabGuideView
+                    uid={user.uid}
+                    workshopName={settings.workshopName || 'Mi Taller'}
+                    savedFormula={savedMasterFormula}
+                    savedWorkbook={savedWorkbook}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('dashboard') && (
+                <div className={activeTab === 'dashboard' ? 'biorg-enter' : 'hidden'}>
+                  <DashboardView
+                    currency={settings.currency}
+                    settings={settings}
+                    materials={materials}
+                    recipes={recipes}
+                    movements={movements}
+                    batches={batches}
+                    orderHistory={orderHistory}
+                    activeOrderMeta={savedWorkbook?.meta ?? null}
+                    seeding={seeding}
+                    onSeedDemo={handleSeedDemo}
+                    onNewMaterial={() => setMaterialModal({ open: true, minimized: false })}
+                    onNavigate={setActiveTab}
+                    onAdjustStock={(mat, suggestedQty) =>
+                      setStockModal({
+                        material: mat,
+                        defaultType: 'entrada',
+                        defaultQty: suggestedQty,
+                        defaultReference: 'Reposición alerta',
+                      })
+                    }
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('inventory') && (
+                <div className={activeTab === 'inventory' ? 'biorg-enter' : 'hidden'}>
+                  <InventoryView
+                    currency={settings.currency}
+                    materials={materials}
+                    materialLots={materialLots}
+                    onNewMaterial={() => setMaterialModal({ open: true, minimized: false })}
+                    onEditMaterial={(mat) =>
+                      setMaterialModal({ open: true, material: mat, minimized: false })
+                    }
+                    onAdjustStock={(mat) =>
+                      setStockModal({ material: mat, defaultType: 'entrada' })
+                    }
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('recipes') && (
+                <div className={activeTab === 'recipes' ? 'biorg-enter' : 'hidden'}>
+                  <RecipesView
+                    currency={settings.currency}
+                    materials={materials}
+                    recipes={recipes}
+                    batches={batches}
+                    stockTrackingEnabled={stockTrackingEnabled}
+                    onNewRecipe={() => setRecipeModal({ open: true, minimized: false })}
+                    onEditRecipe={(rec) =>
+                      setRecipeModal({ open: true, recipe: rec, minimized: false })
+                    }
+                    onRunBatch={(rec) => setRunBatchRecipe(rec)}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('drive') && (
+                <div className={activeTab === 'drive' ? 'biorg-enter' : 'hidden'}>
+                  <DriveView
+                    driveToken={driveToken}
+                    onConnectDrive={handleConnectDrive}
+                    onTokenExpired={() => {
+                      clearDriveToken();
+                      setDriveToken(null);
+                    }}
+                  />
+                </div>
+              )}
+              {/* Scanner unmounts when inactive so camera stream stops cleanly */}
+              {activeTab === 'scanner' && (
+                <div className="biorg-enter">
+                  <ScannerView
+                    currency={settings.currency}
+                    materials={materials}
+                    onAdjustStock={(mat, type, reference) =>
+                      setStockModal({
+                        material: mat,
+                        defaultType: type,
+                        defaultReference: reference,
+                      })
+                    }
+                    onEditMaterial={(mat) =>
+                      setMaterialModal({ open: true, material: mat, minimized: false })
+                    }
+                    onCreateWithBarcode={(barcode) =>
+                      setMaterialModal({
+                        open: true,
+                        initialBarcode: barcode,
+                        minimized: false,
+                      })
+                    }
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('alerts') && (
+                <div className={activeTab === 'alerts' ? 'biorg-enter' : 'hidden'}>
+                  <AlertsView
+                    currency={settings.currency}
+                    settings={settings}
+                    materials={materials}
+                    recipes={recipes}
+                    movements={movements}
+                    batches={batches}
+                    onAdjustStock={(mat, suggestedQty) =>
+                      setStockModal({
+                        material: mat,
+                        defaultType: 'entrada',
+                        defaultQty: suggestedQty,
+                        defaultReference: 'Reposición sugerida',
+                      })
+                    }
+                  />
+                </div>
+              )}
+              {visitedTabs.includes('reports') && (
+                <div className={activeTab === 'reports' ? 'biorg-enter' : 'hidden'}>
+                  <ReportsView
+                    currency={settings.currency}
+                    settings={settings}
+                    materials={materials}
+                    recipes={recipes}
+                    movements={movements}
+                    batches={batches}
+                    onNotify={showToast}
+                  />
+                </div>
+              )}
+            </>
           )}
-          </div>
         </main>
       </div>
 
       {/* Modals */}
       {materialModal.open && (
         <MaterialModal
+          key={materialModal.material?.id || materialModal.initialBarcode || 'new-mat'}
           uid={user.uid}
           material={materialModal.material}
           initialBarcode={materialModal.initialBarcode}
+          minimized={materialModal.minimized}
+          onMinimize={() => setMaterialModal((prev) => ({ ...prev, minimized: true }))}
           onClose={() => setMaterialModal({ open: false })}
           onSuccess={showToast}
         />
@@ -688,13 +883,65 @@ function WorkshopApp() {
 
       {recipeModal.open && (
         <RecipeModal
+          key={recipeModal.recipe?.id || 'new-rec'}
           uid={user.uid}
           currency={settings.currency}
           materials={materials}
           recipe={recipeModal.recipe}
+          minimized={recipeModal.minimized}
+          onMinimize={() => setRecipeModal((prev) => ({ ...prev, minimized: true }))}
           onClose={() => setRecipeModal({ open: false })}
           onSuccess={showToast}
         />
+      )}
+
+      {/* Minimized form drafts dock */}
+      {((recipeModal.open && recipeModal.minimized) ||
+        (materialModal.open && materialModal.minimized)) && (
+        <div className="no-print fixed bottom-5 left-4 lg:left-72 z-40 flex flex-wrap items-center gap-2 max-w-[calc(100vw-2rem)]">
+          {recipeModal.open && recipeModal.minimized && (
+            <div className="inline-flex items-center bg-[#092A58] text-white border border-[#48C5FF]/40 rounded-xl shadow-[0_12px_28px_-10px_rgba(9,42,88,0.55)] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setRecipeModal((prev) => ({ ...prev, minimized: false }))}
+                className="px-3.5 py-2 text-xs font-semibold hover:bg-white/10 transition-colors flex items-center gap-2 whitespace-nowrap"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#48C5FF]" />
+                {recipeModal.recipe ? `Editando: ${recipeModal.recipe.name}` : 'Nueva fórmula (en curso)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRecipeModal({ open: false })}
+                className="px-2 py-2 text-white/70 hover:text-[#FCA5A5] hover:bg-white/10 transition-colors border-l border-white/15"
+                title="Cerrar (borrador guardado)"
+                aria-label="Cerrar borrador de fórmula"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          {materialModal.open && materialModal.minimized && (
+            <div className="inline-flex items-center bg-[#092A58] text-white border border-[#48C5FF]/40 rounded-xl shadow-[0_12px_28px_-10px_rgba(9,42,88,0.55)] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setMaterialModal((prev) => ({ ...prev, minimized: false }))}
+                className="px-3.5 py-2 text-xs font-semibold hover:bg-white/10 transition-colors flex items-center gap-2 whitespace-nowrap"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#48C5FF]" />
+                {materialModal.material ? `Editando: ${materialModal.material.name}` : 'Nuevo material (en curso)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMaterialModal({ open: false })}
+                className="px-2 py-2 text-white/70 hover:text-[#FCA5A5] hover:bg-white/10 transition-colors border-l border-white/15"
+                title="Cerrar (borrador guardado)"
+                aria-label="Cerrar borrador de material"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {stockModal && (

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Minus, RefreshCw, RotateCcw, X } from 'lucide-react';
 import { BarcodeDisplay } from './BarcodeDisplay';
 import { createMaterial, updateMaterial } from '../lib/workshopService';
 import { sanitizeBarcode, sanitizeCode } from '../lib/validation';
@@ -15,8 +15,46 @@ interface MaterialModalProps {
   uid: string;
   material?: Material | null;
   initialBarcode?: string;
+  minimized?: boolean;
+  onMinimize?: () => void;
   onClose: () => void;
   onSuccess: (message: string) => void;
+}
+
+interface MaterialDraft {
+  name: string;
+  sku: string;
+  barcode: string;
+  category: MaterialCategory;
+  unit: UnitType;
+  stock: string;
+  minStock: string;
+  unitCost: string;
+  supplier: string;
+  location: string;
+  notes: string;
+}
+
+function getMaterialDraftKey(uid: string, material?: Material | null): string {
+  return `mitaller_draft_material_${uid}_${material?.id || 'new'}`;
+}
+
+function loadMaterialDraft(key: string): MaterialDraft | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as MaterialDraft;
+  } catch {
+    return null;
+  }
+}
+
+function clearMaterialDraft(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 const INPUT_CLASS =
@@ -26,25 +64,113 @@ export function MaterialModal({
   uid,
   material,
   initialBarcode = '',
+  minimized = false,
+  onMinimize,
   onClose,
   onSuccess,
 }: MaterialModalProps) {
   const isEditing = Boolean(material);
-  const [name, setName] = useState(material?.name || '');
-  const [sku, setSku] = useState(material?.sku || '');
-  const [barcode, setBarcode] = useState(material?.barcode || initialBarcode);
-  const [category, setCategory] = useState<MaterialCategory>(
-    material?.category || 'Materia Prima'
+  const draftKey = getMaterialDraftKey(uid, material);
+  const [initialDraft] = useState<MaterialDraft | null>(() =>
+    initialBarcode ? null : loadMaterialDraft(draftKey)
   );
-  const [unit, setUnit] = useState<UnitType>(material?.unit || 'kg');
-  const [stock, setStock] = useState(material ? String(material.stock) : '0');
-  const [minStock, setMinStock] = useState(material ? String(material.minStock) : '5');
-  const [unitCost, setUnitCost] = useState(material ? String(material.unitCost) : '0');
-  const [supplier, setSupplier] = useState(material?.supplier || '');
-  const [location, setLocation] = useState(material?.location || '');
-  const [notes, setNotes] = useState(material?.notes || '');
+  const [restoredFromDraft, setRestoredFromDraft] = useState<boolean>(
+    Boolean(initialDraft)
+  );
+
+  const [name, setName] = useState(initialDraft?.name ?? material?.name ?? '');
+  const [sku, setSku] = useState(initialDraft?.sku ?? material?.sku ?? '');
+  const [barcode, setBarcode] = useState(
+    initialDraft?.barcode ?? material?.barcode ?? initialBarcode
+  );
+  const [category, setCategory] = useState<MaterialCategory>(
+    initialDraft?.category ?? material?.category ?? 'Materia Prima'
+  );
+  const [unit, setUnit] = useState<UnitType>(
+    initialDraft?.unit ?? material?.unit ?? 'kg'
+  );
+  const [stock, setStock] = useState(
+    initialDraft?.stock ?? (material ? String(material.stock) : '0')
+  );
+  const [minStock, setMinStock] = useState(
+    initialDraft?.minStock ?? (material ? String(material.minStock) : '5')
+  );
+  const [unitCost, setUnitCost] = useState(
+    initialDraft?.unitCost ?? (material ? String(material.unitCost) : '0')
+  );
+  const [supplier, setSupplier] = useState(
+    initialDraft?.supplier ?? material?.supplier ?? ''
+  );
+  const [location, setLocation] = useState(
+    initialDraft?.location ?? material?.location ?? ''
+  );
+  const [notes, setNotes] = useState(initialDraft?.notes ?? material?.notes ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const hasContent =
+      name.trim() !== '' ||
+      sku.trim() !== '' ||
+      barcode.trim() !== '' ||
+      supplier.trim() !== '' ||
+      notes.trim() !== '' ||
+      isEditing;
+    if (!hasContent) return;
+    try {
+      const draft: MaterialDraft = {
+        name,
+        sku,
+        barcode,
+        category,
+        unit,
+        stock,
+        minStock,
+        unitCost,
+        supplier,
+        location,
+        notes,
+      };
+      window.localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    draftKey,
+    isEditing,
+    name,
+    sku,
+    barcode,
+    category,
+    unit,
+    stock,
+    minStock,
+    unitCost,
+    supplier,
+    location,
+    notes,
+  ]);
+
+  const handleDiscardDraft = () => {
+    clearMaterialDraft(draftKey);
+    setRestoredFromDraft(false);
+    setName(material?.name || '');
+    setSku(material?.sku || '');
+    setBarcode(material?.barcode || initialBarcode);
+    setCategory(material?.category || 'Materia Prima');
+    setUnit(material?.unit || 'kg');
+    setStock(material ? String(material.stock) : '0');
+    setMinStock(material ? String(material.minStock) : '5');
+    setUnitCost(material ? String(material.unitCost) : '0');
+    setSupplier(material?.supplier || '');
+    setLocation(material?.location || '');
+    setNotes(material?.notes || '');
+  };
+
+  const handleCancel = () => {
+    clearMaterialDraft(draftKey);
+    onClose();
+  };
 
   const generateSku = () => {
     const prefix = category === 'Producto Terminado' ? 'PT' : category === 'Envase' ? 'EV' : category === 'Aditivo' ? 'AD' : 'MP';
@@ -78,9 +204,11 @@ export function MaterialModal({
       };
       if (isEditing && material) {
         await updateMaterial(material.id, payload);
+        clearMaterialDraft(draftKey);
         onSuccess(`Material "${name.trim()}" actualizado.`);
       } else {
         await createMaterial(uid, payload);
+        clearMaterialDraft(draftKey);
         onSuccess(`Material "${name.trim()}" registrado en inventario.`);
       }
       onClose();
@@ -92,27 +220,65 @@ export function MaterialModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in">
+    <div
+      className={
+        minimized
+          ? 'hidden'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in'
+      }
+    >
       <div
         role="dialog"
         aria-modal="true"
         className="mt-modal-in w-full max-w-2xl bg-white border border-[#DCE6F3] rounded-2xl shadow-2xl overflow-hidden my-8"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE6F3] bg-[#F3F7FC]/70">
-          <h2 className="font-display text-base font-bold text-[#092A58]">
-            {isEditing ? 'Editar material' : 'Nuevo material'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg"
-            aria-label="Cerrar"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold text-[#092A58] truncate">
+              {isEditing ? 'Editar material' : 'Nuevo material'}
+            </h2>
+            <p className="text-[11px] text-[#667A96] mt-0.5">
+              Borrador automático activo · puedes minimizar para consultar otro módulo
+            </p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0 ml-3">
+            {onMinimize && (
+              <button
+                type="button"
+                onClick={onMinimize}
+                className="p-1.5 text-[#4E627E] hover:text-[#087BFF] hover:bg-white rounded-lg transition-colors"
+                title="Minimizar para consultar otro módulo"
+                aria-label="Minimizar"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg transition-colors"
+              title="Cerrar (conserva borrador)"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {restoredFromDraft && (
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-[#EBF3FE] border border-[#B9D4F5] rounded-xl text-xs text-[#092A58]">
+              <span>Borrador recuperado automáticamente.</span>
+              <button
+                type="button"
+                onClick={handleDiscardDraft}
+                className="inline-flex items-center gap-1 font-semibold text-[#087BFF] hover:underline whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Descartar borrador
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
@@ -311,7 +477,7 @@ export function MaterialModal({
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE6F3]">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCancel}
               className="px-4 py-2 text-sm font-medium text-[#4E627E] hover:bg-[#F3F7FC] hover:text-[#092A58] rounded-xl whitespace-nowrap"
             >
               Cancelar

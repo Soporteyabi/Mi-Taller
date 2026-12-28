@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Minus, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { createRecipe, updateRecipe } from '../lib/workshopService';
 import { calcRecipeCost, formatCurrency, sanitizeCode } from '../lib/validation';
 import {
@@ -16,8 +16,45 @@ interface RecipeModalProps {
   currency: CurrencyCode;
   materials: Material[];
   recipe?: Recipe | null;
+  minimized?: boolean;
+  onMinimize?: () => void;
   onClose: () => void;
   onSuccess: (message: string) => void;
+}
+
+interface RecipeDraft {
+  name: string;
+  code: string;
+  category: string;
+  yieldQty: string;
+  yieldUnit: UnitType;
+  outputMaterialId: string;
+  estimatedLaborCost: string;
+  instructions: string;
+  active: boolean;
+  ingredients: RecipeIngredient[];
+}
+
+function getRecipeDraftKey(uid: string, recipe?: Recipe | null): string {
+  return `mitaller_draft_recipe_${uid}_${recipe?.id || 'new'}`;
+}
+
+function loadRecipeDraft(key: string): RecipeDraft | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as RecipeDraft;
+  } catch {
+    return null;
+  }
+}
+
+function clearRecipeDraft(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 const INPUT_CLASS =
@@ -28,22 +65,19 @@ export function RecipeModal({
   currency,
   materials,
   recipe,
+  minimized = false,
+  onMinimize,
   onClose,
   onSuccess,
 }: RecipeModalProps) {
   const isEditing = Boolean(recipe);
-  const [name, setName] = useState(recipe?.name || '');
-  const [code, setCode] = useState(recipe?.code || '');
-  const [category, setCategory] = useState(recipe?.category || 'Producción');
-  const [yieldQty, setYieldQty] = useState(recipe ? String(recipe.yieldQty) : '10');
-  const [yieldUnit, setYieldUnit] = useState<UnitType>(recipe?.yieldUnit || 'L');
-  const [outputMaterialId, setOutputMaterialId] = useState(recipe?.outputMaterialId || '');
-  const [estimatedLaborCost, setEstimatedLaborCost] = useState(
-    recipe ? String(recipe.estimatedLaborCost) : '0'
+  const draftKey = getRecipeDraftKey(uid, recipe);
+  const [initialDraft] = useState<RecipeDraft | null>(() => loadRecipeDraft(draftKey));
+  const [restoredFromDraft, setRestoredFromDraft] = useState<boolean>(
+    Boolean(initialDraft)
   );
-  const [instructions, setInstructions] = useState(recipe?.instructions || '');
-  const [active, setActive] = useState(recipe ? recipe.active : true);
-  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(
+
+  const defaultIngredients = (): RecipeIngredient[] =>
     recipe?.ingredients?.length
       ? recipe.ingredients
       : materials.length > 0
@@ -55,10 +89,98 @@ export function RecipeModal({
               unit: materials[0].unit,
             },
           ]
-        : []
+        : [];
+
+  const [name, setName] = useState(initialDraft?.name ?? recipe?.name ?? '');
+  const [code, setCode] = useState(initialDraft?.code ?? recipe?.code ?? '');
+  const [category, setCategory] = useState(
+    initialDraft?.category ?? recipe?.category ?? 'Producción'
+  );
+  const [yieldQty, setYieldQty] = useState(
+    initialDraft?.yieldQty ?? (recipe ? String(recipe.yieldQty) : '10')
+  );
+  const [yieldUnit, setYieldUnit] = useState<UnitType>(
+    initialDraft?.yieldUnit ?? recipe?.yieldUnit ?? 'L'
+  );
+  const [outputMaterialId, setOutputMaterialId] = useState(
+    initialDraft?.outputMaterialId ?? recipe?.outputMaterialId ?? ''
+  );
+  const [estimatedLaborCost, setEstimatedLaborCost] = useState(
+    initialDraft?.estimatedLaborCost ??
+      (recipe ? String(recipe.estimatedLaborCost) : '0')
+  );
+  const [instructions, setInstructions] = useState(
+    initialDraft?.instructions ?? recipe?.instructions ?? ''
+  );
+  const [active, setActive] = useState(
+    initialDraft?.active ?? (recipe ? recipe.active : true)
+  );
+  const [ingredients, setIngredients] = useState<RecipeIngredient[]>(
+    initialDraft?.ingredients?.length ? initialDraft.ingredients : defaultIngredients()
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Auto-save draft locally so switching tabs or accidental closes never lose work
+  useEffect(() => {
+    const hasContent =
+      name.trim() !== '' ||
+      code.trim() !== '' ||
+      instructions.trim() !== '' ||
+      isEditing ||
+      ingredients.length > 1;
+    if (!hasContent) return;
+    try {
+      const draft: RecipeDraft = {
+        name,
+        code,
+        category,
+        yieldQty,
+        yieldUnit,
+        outputMaterialId,
+        estimatedLaborCost,
+        instructions,
+        active,
+        ingredients,
+      };
+      window.localStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [
+    draftKey,
+    isEditing,
+    name,
+    code,
+    category,
+    yieldQty,
+    yieldUnit,
+    outputMaterialId,
+    estimatedLaborCost,
+    instructions,
+    active,
+    ingredients,
+  ]);
+
+  const handleDiscardDraft = () => {
+    clearRecipeDraft(draftKey);
+    setRestoredFromDraft(false);
+    setName(recipe?.name || '');
+    setCode(recipe?.code || '');
+    setCategory(recipe?.category || 'Producción');
+    setYieldQty(recipe ? String(recipe.yieldQty) : '10');
+    setYieldUnit(recipe?.yieldUnit || 'L');
+    setOutputMaterialId(recipe?.outputMaterialId || '');
+    setEstimatedLaborCost(recipe ? String(recipe.estimatedLaborCost) : '0');
+    setInstructions(recipe?.instructions || '');
+    setActive(recipe ? recipe.active : true);
+    setIngredients(defaultIngredients());
+  };
+
+  const handleCancel = () => {
+    clearRecipeDraft(draftKey);
+    onClose();
+  };
 
   const materialsMap = useMemo(
     () => new Map(materials.map((m) => [m.id, m])),
@@ -143,9 +265,11 @@ export function RecipeModal({
       };
       if (isEditing && recipe) {
         await updateRecipe(recipe.id, payload);
+        clearRecipeDraft(draftKey);
         onSuccess(`Fórmula "${name.trim()}" actualizada.`);
       } else {
         await createRecipe(uid, payload);
+        clearRecipeDraft(draftKey);
         onSuccess(`Fórmula "${name.trim()}" guardada.`);
       }
       onClose();
@@ -157,27 +281,65 @@ export function RecipeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in">
+    <div
+      className={
+        minimized
+          ? 'hidden'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-[#092A58]/45 backdrop-blur-[3px] p-4 overflow-y-auto biorg-fade-in'
+      }
+    >
       <div
         role="dialog"
         aria-modal="true"
         className="mt-modal-in w-full max-w-3xl bg-white border border-[#DCE6F3] rounded-2xl shadow-2xl overflow-hidden my-8"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE6F3] bg-[#F3F7FC]/70">
-          <h2 className="font-display text-base font-bold text-[#092A58]">
-            {isEditing ? 'Editar fórmula de producción' : 'Nueva fórmula de producción'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg"
-            aria-label="Cerrar"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-bold text-[#092A58] truncate">
+              {isEditing ? 'Editar fórmula de producción' : 'Nueva fórmula de producción'}
+            </h2>
+            <p className="text-[11px] text-[#667A96] mt-0.5">
+              Borrador automático activo · puedes minimizar para consultar otro módulo
+            </p>
+          </div>
+          <div className="flex items-center gap-1 shrink-0 ml-3">
+            {onMinimize && (
+              <button
+                type="button"
+                onClick={onMinimize}
+                className="p-1.5 text-[#4E627E] hover:text-[#087BFF] hover:bg-white rounded-lg transition-colors"
+                title="Minimizar para consultar otro módulo"
+                aria-label="Minimizar"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-[#4E627E] hover:text-[#092A58] hover:bg-white rounded-lg transition-colors"
+              title="Cerrar (conserva borrador)"
+              aria-label="Cerrar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {restoredFromDraft && (
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2 bg-[#EBF3FE] border border-[#B9D4F5] rounded-xl text-xs text-[#092A58]">
+              <span>Borrador recuperado automáticamente.</span>
+              <button
+                type="button"
+                onClick={handleDiscardDraft}
+                className="inline-flex items-center gap-1 font-semibold text-[#087BFF] hover:underline whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Descartar borrador
+              </button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold text-[#092A58] mb-1.5">
@@ -424,7 +586,7 @@ export function RecipeModal({
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#DCE6F3]">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCancel}
               className="px-4 py-2 text-sm font-medium text-[#4E627E] hover:bg-[#F3F7FC] hover:text-[#092A58] rounded-xl whitespace-nowrap"
             >
               Cancelar

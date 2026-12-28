@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Droplets,
+  ExternalLink,
   FileSpreadsheet,
   FlaskConical,
   History,
@@ -225,39 +226,55 @@ export function Sidebar({
                       const Icon = item.icon;
                       const isActive = activeTab === item.id;
                       return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectTab(item.id);
-                            onCloseMobile();
-                          }}
-                          className={`group w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-[transform,background-color,color,box-shadow] duration-150 ${
-                            isActive
-                              ? 'bg-gradient-to-r from-[#087BFF] to-[#0A6CE6] text-white shadow-[0_8px_20px_-10px_rgba(8,123,255,0.9)]'
-                              : 'text-[#C2D6ED] hover:bg-white/8 hover:text-white hover:translate-x-[2px]'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon
-                              className={`w-4 h-4 shrink-0 transition-colors ${
-                                isActive
-                                  ? 'text-[#CBE9FF]'
-                                  : 'text-[#6FA5E0] group-hover:text-[#48C5FF]'
-                              }`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          {item.id === 'alerts' && alertCount > 0 && (
-                            <span
-                              className={`font-mono tabular-nums text-xs font-semibold ml-2 ${
-                                isActive ? 'text-white' : 'text-[#FCD34D]'
-                              }`}
-                            >
-                              {alertCount}
+                        <div key={item.id} className="group/row relative flex items-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectTab(item.id);
+                              onCloseMobile();
+                            }}
+                            className={`group flex-1 min-w-0 flex items-center justify-between pl-3 pr-8 py-2 text-sm font-medium rounded-xl whitespace-nowrap transition-[transform,background-color,color,box-shadow] duration-150 ${
+                              isActive
+                                ? 'bg-gradient-to-r from-[#087BFF] to-[#0A6CE6] text-white shadow-[0_8px_20px_-10px_rgba(8,123,255,0.9)]'
+                                : 'text-[#C2D6ED] hover:bg-white/8 hover:text-white hover:translate-x-[2px]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <Icon
+                                className={`w-4 h-4 shrink-0 transition-colors ${
+                                  isActive
+                                    ? 'text-[#CBE9FF]'
+                                    : 'text-[#6FA5E0] group-hover:text-[#48C5FF]'
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
                             </span>
-                          )}
-                        </button>
+                            {item.id === 'alerts' && alertCount > 0 && (
+                              <span
+                                className={`font-mono tabular-nums text-xs font-semibold ml-2 ${
+                                  isActive ? 'text-white' : 'text-[#FCD34D]'
+                                }`}
+                              >
+                                {alertCount}
+                              </span>
+                            )}
+                          </button>
+                          <a
+                            href={`#${item.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Abrir ${item.label} en otra pestaña`}
+                            aria-label={`Abrir ${item.label} en otra pestaña`}
+                            className={`absolute right-1.5 p-1 rounded-lg transition-opacity ${
+                              isActive
+                                ? 'text-white/75 hover:text-white hover:bg-white/15 opacity-75 hover:opacity-100'
+                                : 'text-[#8AB4E2] hover:text-white hover:bg-white/15 opacity-0 group-hover/row:opacity-100 focus:opacity-100'
+                            }`}
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
                       );
                     })}
                   </div>
